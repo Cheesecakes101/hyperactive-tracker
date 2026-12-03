@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HyperActive360 Command Centre</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a pro tool with a sporty edge — calm, fast, readable between meetings
+   IDEA: the Arena's control desk: today's run up front, the pipeline as lanes, blockers lit up
+   PICTURE: Today's theme and timeline as the first screen; the pipeline board as the working surface
+   COLOUR and TYPE: black ground, hot pink #F72585, electric blue #3B6EF6, lime #D4F81A = needs attention; Chakra Petch + Inter
+   LAYOUT: left sidebar on desktop, bottom nav on phones; one primary action per screen */
+:root{color-scheme:dark;--bg:#050509;--panel:#0e1018;--panel2:#161a27;--line:#252a3b;--ink:#eef1f7;--mute:#9aa1b3;--pink:#F72585;--blue:#3B6EF6;--lime:#D4F81A;--ok:#7ee2b8;--red:#ff5a6e}
+:root[data-theme=light]{color-scheme:light;--bg:#f5f6fa;--panel:#ffffff;--panel2:#eef0f6;--line:#d9dde8;--ink:#0b0d14;--mute:#565d75;--ok:#0f8a5f;--red:#d1263f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:"Chakra Petch",system-ui,sans-serif;margin:0;line-height:1.1}
+a{color:var(--blue)}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:4px;background:var(--panel)}
+.logo{font-family:"Chakra Petch";font-weight:700;font-size:18px;margin:0 8px 18px}
+.logo i{font-style:normal;color:var(--pink)}.logo small{display:block;color:var(--mute);font:500 12px Inter}
+.nav{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;border:0;background:none;cursor:pointer;color:var(--mute);font-family:"Chakra Petch";font-weight:600;font-size:15px;min-height:44px;text-align:left;width:100%}
+.nav svg{width:20px;height:20px;flex:none}
+.nav[aria-current=page]{background:var(--panel2);color:var(--ink);box-shadow:inset 3px 0 0 var(--pink)}
+.nav .badge{margin-left:auto;font:600 11px Inter;background:var(--lime);color:#111;border-radius:999px;padding:1px 7px}
+main{padding:clamp(18px,3vw,36px) max(3vw,16px) 100px;max-width:1280px;width:100%}
+.head{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
+.head h1{font-size:clamp(28px,4vw,40px)}
+.head p{margin:4px 0 0;color:var(--mute)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.panel h2{font-size:18px;margin-bottom:10px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.panel h2 small{font:500 13px Inter;color:var(--mute)}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.btn{min-height:44px;padding:10px 16px;border-radius:10px;border:0;background:var(--pink);color:#fff;font-family:"Chakra Petch";font-weight:700;cursor:pointer;white-space:nowrap}
+.btn.blue{background:var(--blue)}.btn.ghost{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+input,select,textarea{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:16px;min-height:44px;width:100%}
+textarea{min-height:76px;resize:vertical}
+label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.row>*{flex:1 1 160px}.row>.btn,.row>.fit{flex:0 0 auto}
+.tag{display:inline-block;padding:2px 8px;border-radius:6px;background:var(--panel2);font-size:12px;white-space:nowrap;color:var(--mute)}
+.tag.blue{color:#fff;background:var(--blue)}.tag.pink{color:#fff;background:var(--pink)}
+.tag.att{background:var(--lime);color:#111}.tag.red{background:var(--red);color:#fff}
+.mute{color:var(--mute)}.small{font-size:13px}
+.empty{color:var(--mute);font-size:14px;padding:8px 2px}
+.banner{background:var(--lime);color:#111;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:14px}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.list li:first-child{border-top:0}
+.list li .grow{flex:1}
+.linkbtn{background:none;border:0;padding:0;color:var(--ink);cursor:pointer;text-align:left;font-weight:600}
+.linkbtn:hover{color:var(--blue)}
+/* today */
+.theme{font-size:clamp(30px,5vw,48px);color:var(--ink)}
+.theme span{color:var(--pink)}
+.quick{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;margin:16px 0}
+.quick select{width:auto}
+.blocks{display:grid;gap:6px}
+.blk{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--panel2);border:1px solid transparent}
+.blk time{font-family:"Chakra Petch";font-weight:600;white-space:nowrap}
+.blk.now{border-color:var(--pink);box-shadow:0 0 18px rgba(247,37,133,.25)}
+.blk.past{opacity:.55}
+/* pipeline */
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.toolbar input[type=search]{flex:1 1 220px;width:auto}
+.toolbar select{width:auto}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:none;padding:8px 14px;cursor:pointer;min-height:40px;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--blue);color:#fff}
+.lanes{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:12px;overflow-x:auto;padding-bottom:10px;scroll-snap-type:x proximity}
+.lane{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;scroll-snap-align:start;max-height:70vh;overflow-y:auto}
+.lane h3{font-size:15px;display:flex;justify-content:space-between;margin:2px 4px 10px}
+.lane h3 small{font:500 12px Inter;color:var(--mute)}
+.card{display:block;width:100%;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.card:hover{border-color:var(--blue)}
+.card .t{font-weight:600;line-height:1.3}
+.card .meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.card .na{font-size:13px;margin-top:6px;color:var(--mute)}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th,.tbl td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.tbl th{font-weight:600;color:var(--mute);cursor:pointer;white-space:nowrap;font-size:13px}
+.tbl td.chk,.tbl th.chk{width:36px}
+.tbl input[type=checkbox]{width:18px;height:18px;min-height:0}
+.bulk{position:sticky;bottom:80px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--panel2);border:1px solid var(--blue);border-radius:12px;padding:10px;margin-top:10px}
+.bulk select{width:auto}
+/* tasks */
+.buckets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.bk{text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer;display:flex;flex-direction:column;gap:6px}
+.bk b{font-family:"Chakra Petch";font-size:14px;line-height:1.2}
+.bar{height:6px;border-radius:6px;background:var(--panel2);overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--pink))}
+.bk small{color:var(--mute);font-size:12px}
+.bk[aria-pressed=true]{border-color:var(--blue);background:var(--panel2)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer;min-height:34px}
+.chip[aria-pressed=true]{border-color:var(--blue);color:var(--blue)}
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tcard{cursor:default}
+.trow{display:flex;gap:4px;align-items:flex-start}
+.tick{flex:none;width:44px;height:44px;margin:-8px 0 -8px -10px;border:0;background:none;cursor:pointer;display:grid;place-items:center;padding:0;min-height:0}
+.tick i{width:24px;height:24px;border-radius:50%;border:2px solid var(--mute);display:grid;place-items:center;color:transparent;font-style:normal;font-size:14px;font-weight:700;transition:background .15s,border-color .15s}
+.tick:hover i{border-color:var(--ok);color:var(--ok)}
+.tick[aria-pressed=true] i{background:var(--ok);border-color:var(--ok);color:#111}
+.tcard .t{flex:1;padding-top:2px}
+.isdone .t{text-decoration:line-through;color:var(--mute)}
+.tact{display:flex;gap:14px;margin-top:8px;font-size:13px}
+.tact .linkbtn{font-weight:500;color:var(--mute);min-height:32px}
+.tact .linkbtn:hover{color:var(--blue)}
+.tact .del{margin-left:auto}.tact .del:hover,.tact .del.sure{color:var(--red)}
+.lastnote{margin-top:6px;font-size:13px;color:var(--mute);border-left:2px solid var(--blue);padding-left:8px;white-space:pre-line}
+.nbox{margin-top:8px;display:grid;gap:6px}
+.nbox textarea{min-height:64px}
+.nbox .actions{justify-content:flex-start}
+.grip{flex:none;width:26px;height:44px;margin:-8px -4px -8px -8px;display:grid;place-items:center;cursor:grab;touch-action:none;color:var(--mute);user-select:none;-webkit-user-select:none;font-size:16px;line-height:1}
+.grip:hover{color:var(--blue)}
+.tcard.dragging{position:fixed;z-index:50;pointer-events:none;box-shadow:0 14px 34px rgba(0,0,0,.5);border-color:var(--blue);margin:0;opacity:.95}
+.ph{border:2px dashed var(--blue);border-radius:12px;margin-bottom:8px;background:rgba(59,110,246,.06)}
+.dz{min-height:40px}
+.rhead{background:radial-gradient(700px 260px at 90% -20%,rgba(247,37,133,.25),transparent 60%),var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:18px}
+.rhead h1{font-size:clamp(28px,4.5vw,44px)}.rhead h1 span{color:var(--pink)}
+.rbig{font-family:"Chakra Petch";font-size:56px;line-height:1;color:var(--lime)}
+.ask{display:flex;gap:6px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}
+.ask .q{font-family:"Chakra Petch";font-weight:600;font-size:19px;line-height:1.25}
+.ask .why{font-size:13px;color:var(--mute);margin-top:4px}
+.ask.isdone .q{text-decoration:line-through;color:var(--mute)}
+.blocker{margin-top:6px;font-size:13px;background:rgba(247,37,133,.12);border-radius:8px;padding:5px 8px}
+/* docs */
+.docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+/* dialogs */
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);padding:0;width:min(760px,96vw);max-height:92vh}
+dialog.narrow{width:min(540px,96vw)}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+.dlg{padding:20px;display:grid;gap:12px}
+.dlg h2{font-size:22px}
+.dlg h3{font-size:16px;margin-top:8px}
+.sub{border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:8px;background:var(--panel2)}
+.actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.actions .left{margin-right:auto}
+.steps{display:flex;gap:6px;flex-wrap:wrap}
+.steps span{padding:4px 10px;border-radius:999px;background:var(--panel2);font-size:13px;color:var(--mute)}
+.steps span.on{background:var(--blue);color:#fff}
+.progress{height:10px;border-radius:6px;background:var(--panel2);overflow:hidden}.progress i{display:block;height:100%;background:var(--blue);width:0}
+.scroll{overflow-x:auto}
+.bnav{display:none}
+[hidden]{display:none!important}
+@media(max-width:1000px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}.buckets{grid-template-columns:repeat(3,minmax(0,1fr))}.g3{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:800px){
+  .app{grid-template-columns:minmax(0,1fr)}.side{display:none}
+  .bnav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--panel);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+  .bnav .nav{flex-direction:column;gap:2px;font-size:11px;padding:6px 2px;justify-content:center;text-align:center}
+  .bnav .nav[aria-current=page]{box-shadow:inset 0 3px 0 var(--pink)}
+  .g2,.board{grid-template-columns:minmax(0,1fr)}.buckets{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .quick{grid-template-columns:minmax(0,1fr)}.quick select{width:100%}
+  .blk{grid-template-columns:minmax(0,1fr);gap:2px}
+  .tbl .hm{display:none}
+}
+#login{position:fixed;inset:0;z-index:100;background:radial-gradient(900px 420px at 80% -10%,rgba(247,37,133,.25),transparent 60%),radial-gradient(700px 360px at 0% 110%,rgba(59,110,246,.25),transparent 60%),var(--bg);display:grid;place-items:center;padding:20px}
+#login .box{width:min(420px,100%);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:26px;display:grid;gap:14px}
+#login h1{font-size:30px}#login h1 i{font-style:normal;color:var(--pink)}
+</style>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+</head>
+<body>
+<div id="login" hidden><form class="box" id="loginForm">
+  <h1>Hyper<i>Active</i>360</h1><p class="mute" style="margin:0">Manya's command centre. Sign in with your email and we'll send you a link.</p>
+  <label>Email<input type="email" id="loginEmail" required autocomplete="email"></label>
+  <button class="btn">Send me a sign-in link</button>
+  <p class="small" id="loginMsg" style="margin:0"></p>
+</form></div>
+<div class="app">
+  <aside class="side" aria-label="Main">
+    <div class="logo">Hyper<i>Active</i>360<small>Manya's command centre</small></div>
+    <div id="sideNav"></div>
+  </aside>
+  <main>
+    <div class="banner" id="banner" hidden></div>
+
+    <!-- TODAY -->
+    <section id="v-today">
+      <div class="head"><div><p id="tDate"></p><h1 class="theme" id="tTheme"></h1></div></div>
+      <form class="quick" id="quick">
+        <select id="qKind" aria-label="What to add"><option value="task">Task</option><option value="lead">Lead</option><option value="note">Note</option><option value="idea">Idea</option></select>
+        <input id="qText" placeholder="Quick add… press Enter" aria-label="Quick add" autocomplete="off">
+        <button class="btn">Add</button>
+      </form>
+      <div class="grid g2">
+        <div class="grid">
+          <div class="panel"><h2>Top 3 tasks <small><button class="linkbtn small" data-go="tasks">All tasks</button></small></h2><ul class="list" id="tTop"></ul></div>
+          <div class="panel"><h2>Follow-ups due <small id="tFuN"></small></h2><ul class="list" id="tFu"></ul></div>
+          <div class="panel"><h2>Meetings today</h2><ul class="list" id="tMeet"></ul></div>
+          <div class="panel"><h2>Waiting on Robert</h2><ul class="list" id="tRob"></ul></div>
+        </div>
+        <div class="grid">
+          <div class="panel"><h2>Today's blocks <small><button class="linkbtn small" data-go="more" data-sub="settings">Edit</button></small></h2><div class="blocks" id="tBlocks"></div></div>
+          <div class="panel"><h2>End-of-day check-in <small id="ciSaved"></small></h2>
+            <form id="ci" class="grid">
+              <label>What got done<textarea name="done"></textarea></label>
+              <label>What slipped<textarea name="slipped"></textarea></label>
+              <label>One win<input name="win"></label>
+              <div class="actions"><button class="btn blue">Save check-in</button></div>
+            </form>
+            <div id="ciWeek"></div>
+          </div>
+          <div class="panel"><h2>Captured notes and ideas</h2><ul class="list" id="tInbox"></ul></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PIPELINE -->
+    <section id="v-pipeline" hidden>
+      <div class="head"><div><h1>Pipeline</h1><p id="pSum"></p></div><button class="btn" id="newOrg">+ New organisation</button></div>
+      <div class="toolbar">
+        <input type="search" id="pq" placeholder="Search organisations, contacts, notes" aria-label="Search">
+        <select id="pSeg" aria-label="Segment"></select>
+        <select id="pPri" aria-label="Priority"><option value="">All priorities</option><option>A</option><option>B</option><option>C</option></select>
+        <select id="pFlag" aria-label="Show"><option value="">All</option><option value="overdue">Overdue follow-ups</option><option value="none">No next action</option><option value="open">Open only</option><option value="invite">To invite</option><option value="sample">Sample rows</option></select>
+        <div class="seg" role="group" aria-label="View"><button data-pv="board" aria-pressed="true">Board</button><button data-pv="table" aria-pressed="false">Table</button></div>
+        <button class="btn ghost sm" id="impBtn">Import</button>
+        <button class="btn ghost sm" id="expBtn">Export CSV</button>
+      </div>
+      <div id="pBoard" class="lanes"></div>
+      <div id="pTable" hidden>
+        <div class="scroll"><table class="tbl"><thead id="pTh"></thead><tbody id="pTb"></tbody></table></div>
+        <div id="pMore"></div>
+        <div class="bulk" id="bulk" hidden>
+          <b id="bulkN"></b>
+          <select id="bStatus" aria-label="Set status"><option value="">Set status…</option></select>
+          <select id="bPri" aria-label="Set priority"><option value="">Set priority…</option><option>A</option><option>B</option><option>C</option></select>
+          <button class="btn blue sm" id="bApply">Apply</button>
+          <button class="btn ghost sm" id="bDel">Delete</button>
+          <button class="btn ghost sm" id="bClear">Clear</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TASKS -->
+    <section id="v-tasks" hidden>
+      <div class="head"><div><h1>Tasks</h1><p id="tkSum"></p></div><button class="btn" id="addTask">+ New task</button></div>
+      <div class="buckets" id="buckets"></div>
+      <div class="toolbar"><input type="search" id="tq" placeholder="Search tasks" aria-label="Search tasks"></div>
+      <div class="chips" id="areaChips"></div>
+      <div class="board" id="board"></div>
+    </section>
+
+    <!-- DOCS -->
+    <section id="v-docs" hidden>
+      <div class="head"><div><h1>Documents</h1><p>Every doc, deck, sheet and file in one place.</p></div>
+        <div class="row" style="flex:0 0 auto"><button class="btn" id="addDoc">+ Add link</button><button class="btn ghost" id="upBtn" hidden>Upload file</button><input type="file" id="file" hidden></div></div>
+      <div class="toolbar"><input type="search" id="dq" placeholder="Search documents" aria-label="Search documents"></div>
+      <div class="docs" id="docs"></div>
+    </section>
+
+    <!-- ROBERT -->
+    <section id="v-robert" hidden>
+      <div class="rhead"><div class="row" style="align-items:flex-end"><div><p class="mute" style="margin:0 0 6px">For Robert</p><h1>What Manya needs <span>from you</span></h1><p class="mute" id="rSub" style="margin:8px 0 0"></p></div><div class="fit" style="text-align:right"><div class="rbig" id="rCount">0</div><div class="small mute">open asks</div></div></div>
+        <div class="actions" style="margin-top:14px;justify-content:flex-start"><button class="btn" id="rCopy">Copy as a message</button></div></div>
+      <div id="rList"></div>
+    </section>
+
+    <!-- MORE -->
+    <section id="v-more" hidden>
+      <div class="head"><div><h1>More</h1></div></div>
+      <div class="seg" role="group" aria-label="Section" style="margin-bottom:16px" id="moreTabs">
+        <button data-sub="blockers" aria-pressed="true">Blockers</button><button data-sub="log" aria-pressed="false">Done log</button><button data-sub="settings" aria-pressed="false">Rhythm</button><button data-sub="data" aria-pressed="false">Data</button>
+      </div>
+      <div id="m-blockers"></div>
+      <div id="m-log" hidden><ul class="list" id="logList"></ul></div>
+      <div id="m-settings" hidden class="grid g2">
+        <div class="panel"><h2>Weekday themes</h2><div class="grid" id="rhythm"></div></div>
+        <div class="panel"><h2>Day blocks</h2><div class="grid" id="blkEdit"></div><div class="actions" style="margin-top:10px"><button class="btn ghost sm" id="addBlk">+ Block</button><button class="btn blue sm" id="saveSet">Save rhythm</button></div></div>
+      </div>
+      <div id="m-data" hidden class="grid g2">
+        <div class="panel"><h2>Account</h2><p class="mute small" id="whoami"></p><button class="btn ghost" id="signOut">Sign out</button></div>
+        <div class="panel"><h2>Sample data</h2><p class="mute small">The pipeline starts with a few fake organisations marked "Sample" so you can try things. Remove them when you import your real list.</p><button class="btn ghost" id="clearSample">Clear sample organisations</button></div>
+        <div class="panel"><h2>Coming next</h2><ul class="list small">
+          <li>Phase 2: pitch library and templates, Robert hub, approvals queue, decisions log</li>
+          <li>Phase 3: social media strategy studio, content calendar, performance tracker</li>
+          <li>Phase 4: bookings and QR tracking, money and commission, dashboards</li>
+          <li>Phase 5: brand and logo decision hub, assistant panel, full backup export</li></ul></div>
+      </div>
+    </section>
+  </main>
+</div>
+<nav class="bnav" id="bNav" aria-label="Main"></nav>
+
+<dialog id="orgDlg"><div class="dlg" id="orgBody"></div></dialog>
+<dialog id="impDlg"><div class="dlg" id="impBody"></div></dialog>
+<dialog id="tDlg" class="narrow"><form class="dlg" id="tForm">
+  <h2 id="tHead">New task</h2>
+  <label>Task<input name="title" required maxlength="200"></label>
+  <div class="grid g2"><label>Area<select name="area"></select></label>
+    <label>Status<select name="status"><option value="todo">To do</option><option value="doing">In progress</option><option value="blocked">Blocked</option><option value="done">Done</option></select></label></div>
+  <div class="grid g2"><label>Priority<select name="priority"><option value="high">High</option><option value="med">Medium</option><option value="low">Low</option></select></label>
+    <label>Waiting on<select name="waiting"><option value="">Nobody</option><option>Robert</option><option>Point of contact</option><option>Me</option><option>Vendor</option><option>Other</option></select></label></div>
+  <label>What's stopping it<input name="blocker" maxlength="300"></label>
+  <label>Ask for Robert (shown on his page when waiting on Robert or the point of contact)<input name="robertAsk" maxlength="300" placeholder="e.g. Give Manya Instagram access"></label>
+  <label>Due date<input name="due" type="date"></label>
+  <label>Notes<textarea name="notes" maxlength="2000"></textarea></label>
+  <div class="actions"><button type="button" class="btn ghost left" id="tDel" hidden>Delete</button><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn">Save</button></div>
+</form></dialog>
+<dialog id="dDlg" class="narrow"><form class="dlg" id="dForm">
+  <h2>Add a document link</h2>
+  <label>Title<input name="title" required maxlength="200"></label>
+  <label>Link (https://…)<input name="url" type="url" required></label>
+  <div class="grid g2"><label>Area<select name="area"></select></label>
+    <label>Type<select name="kind"><option>Doc</option><option>Deck</option><option>Sheet</option><option>Design</option><option>Video</option><option>Other</option></select></label></div>
+  <label>Note<input name="note" maxlength="300"></label>
+  <div class="actions"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn">Save</button></div>
+</form></dialog>
+<dialog id="pvDlg"><div class="dlg"><div class="row"><h2 id="pvTitle" style="flex:1 1 auto"></h2><button class="btn ghost sm fit" data-close>Close</button></div><div id="pvBody"></div><div class="actions"><span class="small mute left" id="pvMsg"></span><button class="btn blue" id="pvDl">Download</button></div></div></dialog>
+<dialog id="expDlg" class="narrow"><div class="dlg"><h2>Export</h2><p class="mute small">Your browser didn't save the file. Copy the CSV below instead.</p><textarea id="expTxt" style="min-height:220px" readonly></textarea><div class="actions"><button class="btn ghost" data-close>Close</button><button class="btn blue" id="expCopy">Copy</button></div></div></dialog>
+
+<script>
+{
+/* ---------- constants ---------- */
+const TZ="Asia/Dubai";
+const BUCKETS=[
+  {id:"social",name:"Social media & marketing",areas:["Content","Social media","Equipment"]},
+  {id:"outreach",name:"Outreach (databases & CRM)",areas:["Outreach","Schools & groups","CRM & databases"]},
+  {id:"brand",name:"Brand & website",areas:["Brand & logo","Website"]},
+  {id:"biz",name:"Bookings & business dev",areas:["Bookings","Business dev","Admin"]}];
+const AREAS=BUCKETS.flatMap(b=>b.areas);
+const bucketOf=a=>(BUCKETS.find(b=>b.areas.includes(a))||BUCKETS[3]).id;
+const ST={todo:["To do","var(--mute)"],doing:["In progress","var(--blue)"],blocked:["Blocked","var(--pink)"],done:["Done","var(--ok)"]};
+const SEGS=["School","University","Company","Mums group","Freelancer / coworking","Birthday","Event agency","Other"];
+const OSTAT=["Cold","Contacted","Replied","Meeting set","Pitched","Negotiating","Won","Lost","Parked"];
+const CLOSED=["Won","Lost","Parked"];
+const OFFERS=["School trip","Alternative PE","Corporate session","Team building","Employee offer","Mums morning","Birthday","Partnership"];
+const ACTS=["Call","Email","WhatsApp / DM","Meeting","Visit","Other"];
+const DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const DEF_SET={rhythm:{"1":"Social media strategy & briefs","2":"Schools","3":"Universities","4":"Companies","5":"Weekly analysis & next week's plan","6":"","0":""},
+  blocks:[{s:"09:00",e:"12:30",l:"Outreach"},{s:"12:30",e:"13:30",l:"Lunch"},{s:"13:30",e:"15:00",l:"Reply window"},{s:"15:00",e:"16:00",l:"CRM prep"},{s:"16:00",e:"16:30",l:"Follow-ups"}]};
+const NAV=[["today","Today",'<path d="M4 5h16v15H4zM4 9h16M8 3v4M16 3v4"/>'],["pipeline","Pipeline",'<path d="M4 5h4v14H4zM10 5h4v9h-4zM16 5h4v5h-4z"/>'],["tasks","Tasks",'<path d="M5 12l4 4L19 6"/>'],["docs","Docs",'<path d="M6 3h9l4 4v14H6zM14 3v5h5"/>'],["robert","Robert",'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'],["more","More",'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>']];
+
+/* ---------- state ---------- */
+let db=null,assets=null,dl=null,readOnly=false,sb=null,role="";
+let tasks=[],docs=[],orgs=[],inbox=[],checkins={},settings=DEF_SET;
+let view="today",moreSub="blockers",pView="board",bucket="all",area="All",sortK="nextDate",sortDir=1,pLimit=200;
+const sel=new Set();
+let curOrg=null,editingTask=null;
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeUrl=u=>{u=String(u||"").trim();return u.startsWith("https://")?u:""};
+const today=()=>new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+const nowHM=()=>new Intl.DateTimeFormat("en-GB",{timeZone:TZ,hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date());
+const dowOf=d=>new Date(d+"T12:00:00Z").getUTCDay();
+const addDays=(d,n)=>{const x=new Date(d+"T12:00:00Z");x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
+const addBiz=(d,n)=>{let x=d;while(n>0){x=addDays(x,1);const w=dowOf(x);if(w!==0&&w!==6)n--}return x};
+const fmt=d=>{if(!d)return"";const x=new Date(String(d).slice(0,10)+"T12:00:00Z");return isNaN(x)?"":x.toLocaleDateString("en-GB",{day:"numeric",month:"short",timeZone:"UTC"})};
+const norm=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+const uid=()=>Math.random().toString(36).slice(2,10);
+const clone=o=>JSON.parse(JSON.stringify(o));
+function banner(t){const b=$("#banner");b.textContent=t||"";b.hidden=!t}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function pool(items,fn,n=4,onTick){let i=0,done=0;const run=async()=>{while(i<items.length){const it=items[i++];try{await fn(it)}catch(e){if(e&&e.code==="resource_exhausted"){await sleep(2000);await fn(it)}else throw e}done++;onTick&&onTick(done)}};await Promise.all(Array.from({length:n},run))}
+function guard(){if(!db||readOnly){banner(db?"You have view-only access.":"Still connecting. Try again in a moment.");return false}return true}
+
+/* ---------- nav ---------- */
+function navHtml(){return NAV.map(([id,n,p])=>{const badge=id==="pipeline"?overdueCount():0;return `<button class="nav" data-go="${id}" ${view===id?'aria-current="page"':""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>${n}${badge?`<span class="badge">${badge}</span>`:""}</button>`}).join("")}
+function go(v,sub){view=NAV.some(n=>n[0]===v)?v:"today";if(sub)moreSub=sub;
+  for(const n of NAV)$("#v-"+n[0]).hidden=n[0]!==view;
+  try{if(!authHash&&location.hash.slice(1)!==view)history.replaceState(null,"","#"+view)}catch(e){}
+  render();window.scrollTo(0,0)}
+document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g){go(g.dataset.go,g.dataset.sub)}
+  const c=e.target.closest("[data-close]");if(c)c.closest("dialog").close()});
+let authHash=/access_token=|error_description=/.test(location.hash);
+addEventListener("hashchange",()=>{if(/access_token=/.test(location.hash))return;authHash=false;const h=location.hash.slice(1);if(h!==view)go(h)});
+
+/* ---------- today ---------- */
+const openOrgs=()=>orgs.filter(o=>!CLOSED.includes(o.status));
+const overdueCount=()=>{const t=today();return openOrgs().filter(o=>o.nextDate&&o.nextDate<t).length};
+const prRank={high:0,med:1,low:2};
+function renderToday(){
+  const t=today(),d=dowOf(t);
+  $("#tDate").textContent=new Date(t+"T12:00:00Z").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"});
+  const th=(settings.rhythm||{})[String(d)]||"";
+  $("#tTheme").innerHTML=th?`${esc(DAYS[d])}: <span>${esc(th)}</span>`:`${esc(DAYS[d])}: <span>open day</span>`;
+  const top=sortT(tasks.filter(x=>x.status!=="done")).slice(0,3);
+  $("#tTop").innerHTML=top.map(x=>`<li>${tickBtn(x)}<span class="grow"><button class="linkbtn" data-task="${esc(x.id)}">${esc(x.title)}</button><br><span class="small mute">${esc(x.area)}${x.due?" · due "+esc(fmt(x.due)):""}</span></span>${x.status==="blocked"?'<span class="tag pink">Blocked</span>':""}</li>`).join("")||`<li class="empty">No open tasks. Add one above.</li>`;
+  const fu=openOrgs().filter(o=>o.nextDate&&o.nextDate<=t).sort((a,b)=>a.nextDate.localeCompare(b.nextDate));
+  $("#tFuN").textContent=fu.length?fu.length+" due":"";
+  $("#tFu").innerHTML=fu.slice(0,8).map(o=>`<li><span class="grow"><button class="linkbtn" data-org="${esc(o.id)}">${esc(o.name)}</button><br><span class="small mute">${esc(o.nextAction||"Follow up")}</span></span>${o.nextDate<t?`<span class="tag red">Overdue ${esc(fmt(o.nextDate))}</span>`:'<span class="tag att">Today</span>'}</li>`).join("")+(fu.length>8?`<li><button class="linkbtn small" data-go="pipeline">See all ${fu.length}</button></li>`:"")||`<li class="empty">No follow-ups due. Nice.</li>`;
+  const meet=orgs.filter(o=>o.status==="Meeting set"&&o.nextDate===t);
+  $("#tMeet").innerHTML=meet.map(o=>`<li><button class="linkbtn" data-org="${esc(o.id)}">${esc(o.name)}</button><span class="small mute">${esc(o.nextAction||"")}</span></li>`).join("")||`<li class="empty">No meetings today. Set an organisation to "Meeting set" with today's date to see it here.</li>`;
+  const rob=tasks.filter(x=>x.waiting==="Robert"&&x.status!=="done");
+  $("#tRob").innerHTML=rob.map(x=>`<li><span class="grow"><button class="linkbtn" data-task="${esc(x.id)}">${esc(x.title)}</button>${x.blocker?`<br><span class="small mute">${esc(x.blocker)}</span>`:""}</span></li>`).join("")||`<li class="empty">Nothing waiting on Robert.</li>`;
+  const hm=nowHM();
+  $("#tBlocks").innerHTML=(settings.blocks||[]).map(b=>{const cls=hm>=b.e?"past":(hm>=b.s?"now":"");return `<div class="blk ${cls}"><time>${esc(b.s)}–${esc(b.e)}</time><span>${esc(b.l)}${cls==="now"?' <span class="tag pink">Now</span>':""}</span></div>`}).join("")||`<div class="empty">No blocks yet. Add them under More, then Rhythm.</div>`;
+  const ci=checkins[t];
+  if(ci&&!$("#ci").dataset.touched){$("#ci").elements.done.value=ci.done||"";$("#ci").elements.slipped.value=ci.slipped||"";$("#ci").elements.win.value=ci.win||""}
+  $("#ciSaved").textContent=ci?"Saved":"";
+  if(d===5){const mon=addDays(t,-4);const wk=Object.entries(checkins).filter(([k])=>k>=mon&&k<=t).sort();
+    $("#ciWeek").innerHTML=`<h3 style="margin:14px 0 6px;font-size:15px">This week's check-ins</h3>`+(wk.map(([k,v])=>`<p class="small"><b>${esc(fmt(k))}</b> · Done: ${esc(v.done||"–")} · Slipped: ${esc(v.slipped||"–")} · Win: ${esc(v.win||"–")}</p>`).join("")||`<p class="empty">No check-ins saved this week.</p>`)}else $("#ciWeek").innerHTML="";
+  const ib=inbox.slice().sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))).slice(0,10);
+  $("#tInbox").innerHTML=ib.map(n=>`<li><span class="tag ${n.kind==="idea"?"blue":""}">${n.kind==="idea"?"Idea":"Note"}</span><span class="grow">${esc(n.text)}<br><span class="small mute">${esc(fmt(n.createdAt))}</span></span><button class="linkbtn small mute" data-delnote="${esc(n.id)}">Remove</button></li>`).join("")||`<li class="empty">Notes and ideas you quick-add land here.</li>`;
+}
+$("#quick").addEventListener("submit",async e=>{e.preventDefault();const txt=$("#qText").value.trim();if(!txt||!guard())return;const k=$("#qKind").value,t=today(),now=new Date().toISOString();
+  try{
+    if(k==="task")await db.collection("tasks").doc().set({title:txt,area:"Admin",status:"todo",priority:"med",waiting:"",blocker:"",due:t,notes:"",createdAt:now,doneAt:""});
+    else if(k==="lead"){const th=(settings.rhythm||{})[String(dowOf(t))]||"";const seg=/school/i.test(th)?"School":/univ/i.test(th)?"University":/compan/i.test(th)?"Company":"Other";
+      await db.collection("orgs").doc().set({name:txt,segment:seg,status:"Cold",priority:"B",nextAction:"First contact",nextDate:t,location:"",size:"",source:"Quick add",notes:"",links:"",invite:"",contacts:[],activities:[],opps:[],createdAt:now,updatedAt:now})}
+    else await db.collection("inbox").doc().set({kind:k,text:txt,createdAt:now});
+    $("#qText").value="";banner("")}catch(err){banner("Couldn't save: "+(err&&err.message||"try again"))}});
+$("#ci").addEventListener("input",()=>{$("#ci").dataset.touched="1"});
+$("#ci").addEventListener("submit",async e=>{e.preventDefault();if(!guard())return;const f=$("#ci").elements;
+  try{await db.doc("checkins/"+today()).set({done:f.done.value.trim(),slipped:f.slipped.value.trim(),win:f.win.value.trim(),savedAt:new Date().toISOString()});$("#ci").dataset.touched=""}catch(err){banner("Couldn't save the check-in.")}});
+document.addEventListener("click",async e=>{const n=e.target.closest("[data-delnote]");if(n&&guard()){try{await db.doc("inbox/"+n.dataset.delnote).delete()}catch(err){}}
+  const o=e.target.closest("[data-org]");if(o)openOrg(orgs.find(x=>x.id===o.dataset.org));
+  const tk=e.target.closest("[data-task]");if(tk)openTask(tasks.find(x=>x.id===tk.dataset.task))});
+
+/* ---------- pipeline ---------- */
+$("#pSeg").innerHTML=`<option value="">All segments</option>`+SEGS.map(s=>`<option>${esc(s)}</option>`).join("");
+$("#bStatus").innerHTML+=OSTAT.map(s=>`<option>${esc(s)}</option>`).join("");
+function filteredOrgs(){const q=norm($("#pq").value),seg=$("#pSeg").value,pri=$("#pPri").value,fl=$("#pFlag").value,t=today();
+  return orgs.filter(o=>(!seg||o.segment===seg)&&(!pri||o.priority===pri)
+    &&(!fl||(fl==="overdue"&&!CLOSED.includes(o.status)&&o.nextDate&&o.nextDate<t)||(fl==="none"&&!CLOSED.includes(o.status)&&!o.nextAction&&!o.nextDate)||(fl==="open"&&!CLOSED.includes(o.status))||(fl==="invite"&&o.invite)||(fl==="sample"&&o.sample))
+    &&(!q||norm([o.name,o.location,o.notes,o.nextAction,o.source,...(o.contacts||[]).map(c=>c.name+" "+c.email+" "+c.role)].join(" ")).includes(q)))}
+function nextTag(o){const t=today();if(CLOSED.includes(o.status))return"";if(!o.nextAction&&!o.nextDate)return`<span class="tag att">No next action</span>`;
+  if(o.nextDate&&o.nextDate<t)return`<span class="tag red">Overdue ${esc(fmt(o.nextDate))}</span>`;return o.nextDate?`<span class="tag">${esc(fmt(o.nextDate))}</span>`:""}
+function orgCard(o){return `<button class="card" data-org="${esc(o.id)}"><div class="t">${esc(o.name)}</div><div class="meta"><span class="tag blue">${esc(o.segment||"Other")}</span><span class="tag">${esc(o.priority||"B")}</span>${o.sample?'<span class="tag">Sample</span>':""}${nextTag(o)}</div>${o.nextAction?`<div class="na">Next: ${esc(o.nextAction)}</div>`:""}</button>`}
+function renderPipeline(){
+  const list=filteredOrgs(),t=today();
+  $("#pSum").textContent=`${orgs.length} organisations · ${openOrgs().length} open · ${overdueCount()} overdue follow-ups`;
+  for(const b of document.querySelectorAll("[data-pv]"))b.setAttribute("aria-pressed",b.dataset.pv===pView);
+  $("#pBoard").hidden=pView!=="board";$("#pTable").hidden=pView!=="table";
+  if(pView==="board"){$("#pBoard").innerHTML=OSTAT.map(s=>{const l=list.filter(o=>(o.status||"Cold")===s).sort((a,b)=>String(a.nextDate||"9").localeCompare(String(b.nextDate||"9")));
+      return `<div class="lane"><h3>${esc(s)}<small>${l.length}</small></h3>${l.slice(0,60).map(orgCard).join("")||'<div class="empty">Empty</div>'}${l.length>60?`<div class="empty">${l.length-60} more. Use search or the table.</div>`:""}</div>`}).join("");return}
+  const cols=[["name","Organisation"],["segment","Segment"],["status","Status"],["priority","Pri."],["nextAction","Next action",1],["nextDate","Next date"],["lastContacted","Last contact",1]];
+  $("#pTh").innerHTML=`<tr><th class="chk"><input type="checkbox" id="selAll" aria-label="Select all"></th>${cols.map(([k,n,h])=>`<th data-sort="${k}" class="${h?"hm":""}">${esc(n)}${sortK===k?(sortDir>0?" ↑":" ↓"):""}</th>`).join("")}</tr>`;
+  const s=list.slice().sort((a,b)=>String(a[sortK]||"￿").localeCompare(String(b[sortK]||"￿"))*sortDir);
+  $("#pTb").innerHTML=s.slice(0,pLimit).map(o=>`<tr><td class="chk"><input type="checkbox" data-sel="${esc(o.id)}" ${sel.has(o.id)?"checked":""} aria-label="Select ${esc(o.name)}"></td><td><button class="linkbtn" data-org="${esc(o.id)}">${esc(o.name)}</button>${o.sample?' <span class="tag">Sample</span>':""}</td><td>${esc(o.segment)}</td><td>${esc(o.status)}</td><td>${esc(o.priority)}</td><td class="hm">${esc(o.nextAction)}</td><td>${o.nextDate&&o.nextDate<t&&!CLOSED.includes(o.status)?`<span class="tag red">${esc(fmt(o.nextDate))}</span>`:esc(fmt(o.nextDate))}</td><td class="hm">${esc(fmt(o.lastContacted))}</td></tr>`).join("")||`<tr><td colspan="8" class="empty">No organisations match. Import your spreadsheet or add one.</td></tr>`;
+  $("#pMore").innerHTML=s.length>pLimit?`<button class="btn ghost sm" id="moreRows">Show ${Math.min(200,s.length-pLimit)} more of ${s.length-pLimit}</button>`:"";
+  $("#bulk").hidden=!sel.size;$("#bulkN").textContent=sel.size+" selected";
+}
+$("#pTb").addEventListener("change",e=>{const c=e.target.closest("[data-sel]");if(!c)return;c.checked?sel.add(c.dataset.sel):sel.delete(c.dataset.sel);$("#bulk").hidden=!sel.size;$("#bulkN").textContent=sel.size+" selected"});
+$("#pTh").addEventListener("click",e=>{if(e.target.id==="selAll"){const l=filteredOrgs();if(e.target.checked)l.slice(0,pLimit).forEach(o=>sel.add(o.id));else sel.clear();renderPipeline();return}
+  const th=e.target.closest("[data-sort]");if(th){if(sortK===th.dataset.sort)sortDir*=-1;else{sortK=th.dataset.sort;sortDir=1}renderPipeline()}});
+$("#pMore").addEventListener("click",e=>{if(e.target.id==="moreRows"){pLimit+=200;renderPipeline()}});
+for(const id of ["#pq","#pSeg","#pPri","#pFlag"])$(id).addEventListener("input",()=>{pLimit=200;renderPipeline()});
+document.querySelectorAll("[data-pv]").forEach(b=>b.addEventListener("click",()=>{pView=b.dataset.pv;renderPipeline()}));
+$("#bClear").addEventListener("click",()=>{sel.clear();renderPipeline()});
+$("#bApply").addEventListener("click",async()=>{if(!guard())return;const st=$("#bStatus").value,pr=$("#bPri").value;if(!st&&!pr)return;const patch={updatedAt:new Date().toISOString()};if(st)patch.status=st;if(pr)patch.priority=pr;
+  const ids=[...sel];banner(`Updating ${ids.length}…`);try{await pool(ids,id=>db.doc("orgs/"+id).update(patch));banner("");sel.clear();$("#bStatus").value="";$("#bPri").value=""}catch(err){banner("Some updates failed. Try again.")}});
+$("#bDel").addEventListener("click",async()=>{const b=$("#bDel");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent=`Tap again to delete ${sel.size}`;return}b.dataset.sure="";b.textContent="Delete";if(!guard())return;
+  const ids=[...sel];try{await pool(ids,id=>db.doc("orgs/"+id).delete());sel.clear()}catch(err){banner("Some deletes failed.")}});
+
+/* org dialog */
+const orgDlg=$("#orgDlg");
+const blankOrg=()=>({name:"",segment:"School",location:"",size:"",source:"",priority:"B",status:"Cold",nextAction:"",nextDate:"",notes:"",links:"",invite:"",lastContacted:"",contacts:[],activities:[],opps:[]});
+function openOrg(o){if(!o&&o!==null)return;curOrg=o?clone(o):blankOrg();orgDlg.dataset.note="";renderOrg();orgDlg.showModal()}
+$("#newOrg").addEventListener("click",()=>openOrg(null));
+const opt=(list,v)=>list.map(x=>`<option ${x===v?"selected":""}>${esc(x)}</option>`).join("");
+const inp=(k,lab,type="text",extra="")=>`<label>${esc(lab)}<input data-k="${k}" type="${type}" value="${esc(curOrg[k])}" ${extra}></label>`;
+function renderOrg(){const o=curOrg,t=today();
+  const ev=p=>{const n=Number(p.size)||0,pr=Number(p.price)||0,dc=Number(p.discount)||0;return n&&pr?Math.round(n*pr*(1-dc/100)):0};
+  $("#orgBody").innerHTML=`<h2>${o.id?esc(o.name||"Organisation"):"New organisation"}</h2>
+  ${orgDlg.dataset.note?`<div class="banner">${esc(orgDlg.dataset.note)}</div>`:""}
+  ${inp("name","Name","text",'required maxlength="200"')}
+  <div class="grid g3"><label>Segment<select data-k="segment">${opt(SEGS,o.segment)}</select></label><label>Status<select data-k="status">${opt(OSTAT,o.status)}</select></label><label>Priority<select data-k="priority">${opt(["A","B","C"],o.priority)}</select></label></div>
+  <div class="grid g3">${inp("location","Area / location")}${inp("size","Size")}${inp("source","Source")}</div>
+  <div class="grid g2">${inp("nextAction","Next action")}${inp("nextDate","Next action date","date")}</div>
+  <div class="grid g2"><label>Invite to HyperActive<select data-k="invite">${opt(["","To invite","Invited","Attended","Declined"],o.invite).replace("<option selected></option>",'<option value="" selected>Not a warm lead</option>').replace("<option></option>",'<option value="">Not a warm lead</option>')}</select></label>${inp("lastContacted","Last contacted","date")}</div>
+  <label>Notes<textarea data-k="notes">${esc(o.notes)}</textarea></label>
+  <label>Links (one per line)<textarea data-k="links" style="min-height:44px">${esc(o.links)}</textarea></label>
+  ${String(o.links||"").split(/\s+/).filter(safeUrl).map(u=>`<a class="small" href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a>`).join(" ")}
+
+  <h3>Contacts</h3>
+  ${(o.contacts||[]).map((c,i)=>`<div class="sub"><div class="grid g3"><label>Name<input data-c="${i}" data-f="name" value="${esc(c.name)}"></label><label>Role<input data-c="${i}" data-f="role" value="${esc(c.role)}"></label><label>Preferred channel<select data-c="${i}" data-f="channel">${opt(["","Email","Phone","WhatsApp","LinkedIn","In person"],c.channel)}</select></label></div>
+    <div class="grid g3"><label>Email<input data-c="${i}" data-f="email" type="email" value="${esc(c.email)}"></label><label>Phone<input data-c="${i}" data-f="phone" value="${esc(c.phone)}"></label><label>LinkedIn<input data-c="${i}" data-f="linkedin" value="${esc(c.linkedin)}"></label></div>
+    <div class="row"><label class="fit" style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-c="${i}" data-f="dm" ${c.dm?"checked":""} style="width:20px;min-height:0"> Decision-maker</label><label>Last contacted<input type="date" data-c="${i}" data-f="last" value="${esc(c.last)}"></label><button type="button" class="btn ghost sm fit" data-rmc="${i}">Remove</button></div></div>`).join("")||'<p class="empty">No contacts yet.</p>'}
+  <div><button type="button" class="btn ghost sm" id="addC">+ Contact</button></div>
+
+  <h3>Activity</h3>
+  <div class="sub"><div class="row"><select id="aType" class="fit" style="width:auto">${opt(ACTS,"Email")}</select><input id="aNote" placeholder="What happened?"><button type="button" class="btn blue sm" id="logA">Log it</button></div></div>
+  <ul class="list">${(o.activities||[]).slice().reverse().slice(0,30).map(a=>`<li><span class="tag">${esc(a.type)}</span><span class="grow">${esc(a.note)}</span><span class="small mute">${esc(fmt(a.at))}</span></li>`).join("")||'<li class="empty">No activity logged.</li>'}</ul>
+
+  <h3>Opportunities</h3>
+  ${(o.opps||[]).map((p,i)=>`<div class="sub"><div class="grid g3"><label>Offer<select data-o="${i}" data-f="offer">${opt(OFFERS,p.offer)}</select></label><label>Stage<select data-o="${i}" data-f="stage">${opt(["Idea","Proposed","Negotiating","Won","Lost"],p.stage)}</select></label><label>Group size<input type="number" min="0" data-o="${i}" data-f="size" value="${esc(p.size)}"></label></div>
+    <div class="grid g3"><label>Proposed date<input type="date" data-o="${i}" data-f="date" value="${esc(p.date)}"></label><label>Slot (daytime)<input data-o="${i}" data-f="slot" value="${esc(p.slot)}" placeholder="e.g. 10:00"></label><label>Probability %<input type="number" min="0" max="100" data-o="${i}" data-f="prob" value="${esc(p.prob)}"></label></div>
+    <div class="grid g3"><label>Price per head, AED <span class="tag att">to confirm</span><input type="number" min="0" data-o="${i}" data-f="price" value="${esc(p.price)}"></label><label>Discount %<input type="number" min="0" max="100" data-o="${i}" data-f="discount" value="${esc(p.discount)}"></label><label>Expected value<input readonly value="${ev(p)?"AED "+ev(p).toLocaleString("en-GB"):"–"}"></label></div>
+    <div class="row"><label class="fit" style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-o="${i}" data-f="khda" ${p.khda?"checked":""} style="width:20px;min-height:0"> KHDA approval checked <span class="tag att">to verify</span></label><label class="fit" style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-o="${i}" data-f="dsc" ${p.dsc?"checked":""} style="width:20px;min-height:0"> Licensing (DSC) checked <span class="tag att">to verify</span></label><button type="button" class="btn ghost sm fit" data-rmo="${i}">Remove</button></div></div>`).join("")||'<p class="empty">No opportunities yet.</p>'}
+  <div><button type="button" class="btn ghost sm" id="addO">+ Opportunity</button></div>
+
+  <div class="actions"><button type="button" class="btn ghost left" id="delOrg" ${o.id?"":"hidden"}>Delete</button><button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn" id="saveOrg">Save</button></div>`;
+}
+$("#orgBody").addEventListener("input",e=>{const el=e.target,v=el.type==="checkbox"?el.checked:el.value;
+  if(el.dataset.k)curOrg[el.dataset.k]=v;
+  else if(el.dataset.c)curOrg.contacts[+el.dataset.c][el.dataset.f]=v;
+  else if(el.dataset.o){curOrg.opps[+el.dataset.o][el.dataset.f]=v;if(["size","price","discount"].includes(el.dataset.f)){const p=curOrg.opps[+el.dataset.o],n=+p.size||0,pr=+p.price||0,dc=+p.discount||0;const box=el.closest(".sub").querySelector("input[readonly]");box.value=n&&pr?"AED "+Math.round(n*pr*(1-dc/100)).toLocaleString("en-GB"):"–"}}});
+$("#orgBody").addEventListener("click",async e=>{const id=e.target.id;
+  if(id==="addC"){curOrg.contacts=curOrg.contacts||[];curOrg.contacts.push({name:"",role:"",email:"",phone:"",linkedin:"",channel:"",dm:false,last:""});renderOrg()}
+  else if(e.target.dataset.rmc!==undefined){curOrg.contacts.splice(+e.target.dataset.rmc,1);renderOrg()}
+  else if(id==="addO"){curOrg.opps=curOrg.opps||[];curOrg.opps.push({offer:"School trip",stage:"Idea",size:"",date:"",slot:"",prob:"",price:"",discount:"",khda:false,dsc:false});renderOrg()}
+  else if(e.target.dataset.rmo!==undefined){curOrg.opps.splice(+e.target.dataset.rmo,1);renderOrg()}
+  else if(id==="logA"){const note=$("#aNote").value.trim(),type=$("#aType").value,t=today();curOrg.activities=curOrg.activities||[];curOrg.activities.push({type,note,at:new Date().toISOString()});
+    curOrg.lastContacted=t;if(curOrg.status==="Cold")curOrg.status="Contacted";const nd=addBiz(t,3);curOrg.nextDate=nd;if(!curOrg.nextAction||/first contact/i.test(curOrg.nextAction))curOrg.nextAction="Follow up";
+    orgDlg.dataset.note=`Logged. Next follow-up suggested for ${fmt(nd)}. Change it above if needed, then Save.`;renderOrg()}
+  else if(id==="saveOrg"){if(!curOrg.name.trim()){orgDlg.dataset.note="Give the organisation a name.";renderOrg();return}if(!guard())return;
+    const data=clone(curOrg);const oid=data.id;delete data.id;data.name=data.name.trim();data.updatedAt=new Date().toISOString();data.createdAt=data.createdAt||data.updatedAt;
+    try{await (oid?db.doc("orgs/"+oid):db.collection("orgs").doc()).set(data);orgDlg.close()}catch(err){orgDlg.dataset.note="Couldn't save: "+(err&&err.message||"try again");renderOrg()}}
+  else if(id==="delOrg"){const b=e.target;if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Tap again to delete";return}if(!guard())return;try{await db.doc("orgs/"+curOrg.id).delete();orgDlg.close()}catch(err){}}});
+
+/* import wizard */
+const FIELDS=[["name","Organisation name *"],["segment","Segment"],["location","Area / location"],["size","Size"],["source","Source"],["priority","Priority (A/B/C)"],["status","Status"],["nextAction","Next action"],["nextDate","Next action date"],["notes","Notes"],["links","Website / links"],["cName","Contact name"],["cRole","Contact role"],["cEmail","Contact email"],["cPhone","Contact phone"],["cLinkedin","Contact LinkedIn"]];
+const GUESS={name:/^(organi[sz]ation|org|name|school|company|institution|business)/,segment:/segment|type|category/,location:/area|location|city|address|emirate|community/,size:/size|students|employees|staff/,source:/source/,priority:/priority|tier/,status:/status|stage/,nextAction:/next.?action|next step/,nextDate:/next.?(action.?)?date|follow.?up|due/,notes:/note|comment|remark/,links:/web|url|link|site/,cName:/contact.?(name|person)|^contact$|principal|^person/,cRole:/role|title|designation|position/,cEmail:/e-?mail/,cPhone:/phone|mobile|tel|whatsapp/,cLinkedin:/linkedin/};
+let imp={rows:[],head:[],map:{},seg:"School",mode:"skip",step:1,wb:null,sheet:""};
+const impDlg=$("#impDlg");
+$("#impBtn").addEventListener("click",()=>{imp={rows:[],head:[],map:{},seg:"School",mode:"skip",step:1,wb:null,sheet:""};renderImp();impDlg.showModal()});
+function parseCSV(text){const out=[];let row=[],f="",q=false;for(let i=0;i<text.length;i++){const c=text[i];
+  if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c==='"')q=true;else if(c===","){row.push(f);f=""}else if(c==="\n"){row.push(f);out.push(row);row=[];f=""}else if(c!=="\r")f+=c}
+  if(f!==""||row.length){row.push(f);out.push(row)}return out.filter(r=>r.some(x=>String(x).trim()!==""))}
+function loadXLSX(){return new Promise((res,rej)=>{if(window.XLSX)return res();const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";s.onload=()=>res();s.onerror=()=>rej(new Error("Couldn't load the Excel reader"));document.head.appendChild(s)})}
+function setRows(arr){const head=(arr[0]||[]).map(h=>String(h).trim());imp.head=head;imp.rows=arr.slice(1);imp.map={};
+  for(const [k] of FIELDS){const i=head.findIndex(h=>GUESS[k]&&GUESS[k].test(h.toLowerCase())&&!Object.values(imp.map).includes(head.indexOf(h)));if(i>=0)imp.map[k]=i}imp.step=2}
+function normSeg(v){v=String(v||"").toLowerCase();if(!v)return imp.seg;if(/univ|college/.test(v))return"University";if(/school|nursery|academy/.test(v))return"School";if(/agenc|event/.test(v))return"Event agency";if(/mum|mom|mother|parent/.test(v))return"Mums group";if(/cowork|freelanc/.test(v))return"Freelancer / coworking";if(/birthday|party/.test(v))return"Birthday";if(/compan|corporate|business|ltd|llc/.test(v))return"Company";const m=SEGS.find(s=>s.toLowerCase()===v);return m||imp.seg}
+function normDate(v){v=String(v||"").trim();if(!v)return"";if(/^\d{4}-\d{2}-\d{2}/.test(v))return v.slice(0,10);if(/^\d{5}$/.test(v)){const d=new Date(Date.UTC(1899,11,30)+Number(v)*864e5);return d.toISOString().slice(0,10)}
+  const m=v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);if(m){const y=m[3].length===2?"20"+m[3]:m[3];return `${y}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`}const d=new Date(v);return isNaN(d)?"":d.toISOString().slice(0,10)}
+function buildImport(){const g=(r,k)=>imp.map[k]!==undefined&&imp.map[k]!==""?String(r[imp.map[k]]??"").trim():"";
+  const existing=new Map(orgs.map(o=>[norm(o.name),o]));const seen=new Set();const now=new Date().toISOString();const out=[];
+  for(const r of imp.rows){const name=g(r,"name");if(!name)continue;const key=norm(name);
+    const st=OSTAT.find(s=>s.toLowerCase()===g(r,"status").toLowerCase())||"Cold";const pr=["A","B","C"].includes(g(r,"priority").toUpperCase())?g(r,"priority").toUpperCase():"B";
+    const c={name:g(r,"cName"),role:g(r,"cRole"),email:g(r,"cEmail"),phone:g(r,"cPhone"),linkedin:g(r,"cLinkedin"),channel:"",dm:false,last:""};
+    const rec={name,segment:normSeg(g(r,"segment")),location:g(r,"location"),size:g(r,"size"),source:g(r,"source")||"Import "+today(),priority:pr,status:st,nextAction:g(r,"nextAction"),nextDate:normDate(g(r,"nextDate")),notes:g(r,"notes"),links:g(r,"links"),invite:"",lastContacted:"",contacts:(c.name||c.email||c.phone)?[c]:[],activities:[],opps:[],createdAt:now,updatedAt:now};
+    out.push({rec,key,dupFile:seen.has(key),dupDb:existing.get(key)||null});seen.add(key)}
+  return out}
+function renderImp(){const s=imp.step;let h=`<h2>Import organisations</h2><div class="steps"><span class="${s===1?"on":""}">1 File</span><span class="${s===2?"on":""}">2 Match columns</span><span class="${s===3?"on":""}">3 Preview</span><span class="${s===4?"on":""}">4 Import</span></div>`;
+  if(s===1)h+=`<p class="mute">Choose your CRM spreadsheet (CSV or Excel). The first row should be the column names.</p><input type="file" id="impFile" accept=".csv,.xlsx,.xls,text/csv"><div id="impErr" class="small"></div><div class="actions"><button type="button" class="btn ghost" data-close>Cancel</button></div>`;
+  if(s===2){const opts=`<option value="">Not in my file</option>`+imp.head.map((hh,i)=>`<option value="${i}">${esc(hh||"Column "+(i+1))}</option>`).join("");
+    h+=(imp.wb&&imp.wb.SheetNames.length>1?`<label>Sheet<select id="impSheet">${imp.wb.SheetNames.map(n=>`<option ${n===imp.sheet?"selected":""}>${esc(n)}</option>`).join("")}</select></label>`:"")+
+    `<p class="mute small">${imp.rows.length} rows found. Match your columns to the tracker's fields. I've guessed where I could.</p><div class="grid g2">${FIELDS.map(([k,n])=>`<label>${esc(n)}<select data-map="${k}">${opts.replace(`value="${imp.map[k]}"`,`value="${imp.map[k]}" selected`)}</select></label>`).join("")}</div>
+    <label>Segment for rows with none<select id="impSeg">${opt(SEGS,imp.seg)}</select></label>
+    <div class="actions"><button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn blue" id="impNext" ${imp.map.name===undefined||imp.map.name===""?"disabled":""}>Preview</button></div>`}
+  if(s===3){const b=buildImport(),nw=b.filter(x=>!x.dupFile&&!x.dupDb).length,dd=b.filter(x=>x.dupDb&&!x.dupFile).length,df=b.filter(x=>x.dupFile).length;
+    h+=`<p><b>${nw}</b> new · <span class="tag att">${dd} already in your pipeline</span> · <span class="tag att">${df} repeated in the file</span></p>
+    <div class="scroll"><table class="tbl"><thead><tr><th>Name</th><th>Segment</th><th>Status</th><th>Contact</th><th>Check</th></tr></thead><tbody>${b.slice(0,12).map(x=>`<tr><td>${esc(x.rec.name)}</td><td>${esc(x.rec.segment)}</td><td>${esc(x.rec.status)}</td><td>${esc(x.rec.contacts[0]?.name||x.rec.contacts[0]?.email||"")}</td><td>${x.dupFile?'<span class="tag att">Repeat in file</span>':x.dupDb?'<span class="tag att">Duplicate</span>':'<span class="tag blue">New</span>'}</td></tr>`).join("")}</tbody></table></div>
+    ${b.length>12?`<p class="small mute">Showing 12 of ${b.length}.</p>`:""}
+    <label>Duplicates already in your pipeline<select id="impMode"><option value="skip" ${imp.mode==="skip"?"selected":""}>Skip them</option><option value="fill" ${imp.mode==="fill"?"selected":""}>Fill in their empty fields</option></select></label>
+    <p class="small mute">Rows repeated inside the file are always imported once.</p>
+    <div class="actions"><button type="button" class="btn ghost" id="impBack">Back</button><button type="button" class="btn" id="impGo">Import</button></div>`}
+  if(s===4)h+=`<p id="impMsg">Importing…</p><div class="progress"><i id="impBar"></i></div><div class="actions"><button type="button" class="btn ghost" data-close id="impDone" disabled>Done</button></div>`;
+  $("#impBody").innerHTML=h}
+$("#impBody").addEventListener("change",async e=>{const el=e.target;
+  if(el.id==="impFile"){const f=el.files[0];if(!f)return;$("#impErr").textContent="Reading…";
+    try{if(/\.xlsx?$/i.test(f.name)){await loadXLSX();imp.wb=XLSX.read(await f.arrayBuffer(),{type:"array"});imp.sheet=imp.wb.SheetNames[0];setRows(XLSX.utils.sheet_to_json(imp.wb.Sheets[imp.sheet],{header:1,raw:false,defval:""}))}
+      else setRows(parseCSV(await f.text()));renderImp()}catch(err){$("#impErr").textContent="Couldn't read that file: "+(err&&err.message||"")}}
+  if(el.id==="impSheet"){imp.sheet=el.value;setRows(XLSX.utils.sheet_to_json(imp.wb.Sheets[imp.sheet],{header:1,raw:false,defval:""}));renderImp()}
+  if(el.dataset.map){imp.map[el.dataset.map]=el.value===""?"":+el.value;const n=$("#impNext");if(n)n.disabled=imp.map.name===undefined||imp.map.name===""}
+  if(el.id==="impSeg")imp.seg=el.value;if(el.id==="impMode")imp.mode=el.value});
+$("#impBody").addEventListener("click",async e=>{const id=e.target.id;
+  if(id==="impNext"){imp.step=3;renderImp()}if(id==="impBack"){imp.step=2;renderImp()}
+  if(id==="impGo"){if(!guard())return;const b=buildImport().filter(x=>!x.dupFile);const mode=imp.mode;imp.step=4;renderImp();
+    const jobs=b.filter(x=>!x.dupDb||mode==="fill");let made=0,filled=0;const skipped=b.length-jobs.length;
+    try{await pool(jobs,async x=>{if(x.dupDb){const patch={};for(const [k,v] of Object.entries(x.rec)){if(["createdAt","updatedAt","contacts","activities","opps"].includes(k))continue;if(v&&!x.dupDb[k])patch[k]=v}
+          if(!(x.dupDb.contacts||[]).length&&x.rec.contacts.length)patch.contacts=x.rec.contacts;if(Object.keys(patch).length){patch.updatedAt=new Date().toISOString();await db.doc("orgs/"+x.dupDb.id).update(patch);filled++}}
+        else{await db.collection("orgs").doc().set(x.rec);made++}},4,d=>{$("#impBar").style.width=Math.round(d/jobs.length*100)+"%";$("#impMsg").textContent=`Importing ${d} of ${jobs.length}…`});
+      $("#impMsg").textContent=`Done. ${made} added, ${filled} updated, ${skipped} duplicates skipped.`}
+    catch(err){$("#impMsg").textContent=`Stopped after ${made} added: ${err&&err.code==="quota_exceeded"?"the tracker is full":"a save failed"}. Run the import again; duplicates will be skipped.`}
+    $("#impDone").disabled=false}});
+
+/* export */
+$("#expBtn").addEventListener("click",async()=>{const cols=["name","segment","status","priority","location","size","source","nextAction","nextDate","lastContacted","invite","notes","links"];
+  const q=v=>{v=String(v??"");return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const csv=[[...cols,"contactName","contactRole","contactEmail","contactPhone"].join(",")].concat(orgs.map(o=>{const c=(o.contacts||[])[0]||{};return [...cols.map(k=>q(o[k])),q(c.name),q(c.role),q(c.email),q(c.phone)].join(",")})).join("\n");
+  try{if(!dl)throw 0;await dl.save({filename:`hyperactive-pipeline-${today()}.csv`,data:csv})}catch(e){$("#expTxt").value=csv;$("#expDlg").showModal()}});
+$("#expCopy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("#expTxt").value);$("#expCopy").textContent="Copied"}catch(e){$("#expTxt").select()}});
+
+/* ---------- tasks ---------- */
+for(const s of document.querySelectorAll('select[name=area]'))s.innerHTML=BUCKETS.map(b=>`<optgroup label="${esc(b.name)}">${b.areas.map(a=>`<option>${esc(a)}</option>`).join("")}</optgroup>`).join("");
+const inBucket=x=>bucket==="all"||bucketOf(x.area)===bucket;
+function taskCard(t,grip){const id=esc(t.id),done=t.status==="done",open=Object.prototype.hasOwnProperty.call(openNotes,t.id);
+  const last=String(t.notes||"").trim().split("\n").filter(Boolean).pop()||"";
+  return `<div class="card tcard ${done?"isdone":""}" data-tid="${id}"><div class="trow">${grip?`<span class="grip" data-grip="${id}" title="Drag to reorder" aria-hidden="true">⠿</span>`:""}${tickBtn(t)}<button class="linkbtn t" data-task="${id}">${esc(t.title)}</button></div>
+  <div class="meta"><span class="tag blue">${esc(t.area)}</span>${t.priority==="high"?'<span class="tag pink">High</span>':""}${t.waiting&&!done?`<span class="tag att">Waiting: ${esc(t.waiting)}</span>`:""}${t.due&&!done?`<span class="tag">Due ${esc(fmt(t.due))}</span>`:""}${done&&t.doneAt?`<span class="tag">Done ${esc(fmt(t.doneAt))}</span>`:""}</div>
+  ${t.blocker&&!done?`<div class="blocker">${esc(t.blocker)}</div>`:""}${last?`<div class="lastnote">${esc(last.length>140?last.slice(0,140)+"…":last)}</div>`:""}
+  ${open?`<div class="nbox"><textarea data-nt="${id}" aria-label="Note for ${esc(t.title)}" placeholder="What happened, what's next…">${esc(openNotes[t.id])}</textarea><div class="actions"><button class="btn blue sm" data-savenote="${id}">Save note</button>${done?"":`<button class="btn ghost sm" data-savedone="${id}">Save &amp; mark done</button>`}<button class="linkbtn small mute" data-cancelnote="${id}">Cancel</button></div></div>`
+    :`<div class="tact"><button class="linkbtn" data-note="${id}">+ Add note</button><button class="linkbtn del ${pendingDel.has(t.id)?"sure":""}" data-deltask="${id}">${pendingDel.has(t.id)?"Tap again to delete":"Delete"}</button></div>`}</div>`}
+function tickBtn(t){const done=t.status==="done";return `<button class="tick" data-tick="${esc(t.id)}" aria-pressed="${done}" aria-label="${done?"Mark not done":"Mark done"}: ${esc(t.title)}"><i>✓</i></button>`}
+const openNotes={};let focusNote=null;const pendingDel=new Set();
+async function setDone(t,done,note){if(!guard())return;const patch={updatedAt:new Date().toISOString()};
+  if(done){patch.status="done";patch.doneAt=today();patch.prevStatus=t.status==="done"?(t.prevStatus||"todo"):t.status}else{patch.status=t.prevStatus&&t.prevStatus!=="done"?t.prevStatus:"todo";patch.doneAt=""}
+  if(note)patch.notes=addNote(t.notes,note);
+  try{await db.doc("tasks/"+t.id).update(patch)}catch(err){banner("Couldn't update the task.")}}
+const addNote=(old,n)=>{const line=fmt(today())+": "+n.trim();return (String(old||"").trim()?String(old).trim()+"\n":"")+line};
+document.addEventListener("click",async e=>{
+  const tk=e.target.closest("[data-tick]");if(tk){const t=tasks.find(x=>x.id===tk.dataset.tick);if(t){tk.setAttribute("aria-pressed",t.status!=="done");await setDone(t,t.status!=="done")}return}
+  const dt=e.target.closest("[data-deltask]");if(dt){const id=dt.dataset.deltask;if(!pendingDel.has(id)){pendingDel.add(id);dt.textContent="Tap again to delete";dt.classList.add("sure");setTimeout(()=>{if(pendingDel.delete(id))render()},4000);return}
+    pendingDel.delete(id);if(!guard())return;try{await db.doc("tasks/"+id).delete();delete openNotes[id]}catch(err){banner("Couldn't delete the task.")}return}
+  const tg=e.target.closest("[data-tickgroup]");if(tg){tg.setAttribute("aria-pressed","true");for(const id of tg.dataset.tickgroup.split(",")){const t=tasks.find(x=>x.id===id);if(t&&t.status!=="done")await setDone(t,true)}return}
+  const nb=e.target.closest("[data-note]");if(nb){openNotes[nb.dataset.note]="";focusNote=nb.dataset.note;render();return}
+  const cn=e.target.closest("[data-cancelnote]");if(cn){delete openNotes[cn.dataset.cancelnote];focusNote=null;render();return}
+  const sv=e.target.closest("[data-savenote],[data-savedone]");if(sv){const id=sv.dataset.savenote||sv.dataset.savedone,t=tasks.find(x=>x.id===id),txt=(openNotes[id]||"").trim();if(!t)return;
+    if(sv.dataset.savedone){delete openNotes[id];focusNote=null;await setDone(t,true,txt);return}
+    if(!txt){delete openNotes[id];render();return}if(!guard())return;
+    try{await db.doc("tasks/"+id).update({notes:addNote(t.notes,txt),updatedAt:new Date().toISOString()});delete openNotes[id];focusNote=null;render()}catch(err){banner("Couldn't save the note.")}}});
+document.addEventListener("input",e=>{const ta=e.target.closest("[data-nt]");if(ta){openNotes[ta.dataset.nt]=ta.value;focusNote=ta.dataset.nt}});
+function restoreFocus(){if(!focusNote)return;const ta=document.querySelector(`#v-${view} [data-nt="${CSS.escape(focusNote)}"]`)||document.querySelector(`[data-nt="${CSS.escape(focusNote)}"]`);if(ta&&document.activeElement!==ta){ta.focus();ta.selectionStart=ta.selectionEnd=ta.value.length}}
+const sortT=l=>l.slice().sort((a,b)=>(a.order??1e9)-(b.order??1e9)||(prRank[a.priority]??1)-(prRank[b.priority]??1)||String(a.due||"9").localeCompare(String(b.due||"9")));
+function renderTasks(){
+  const cell=(id,name,list)=>{const d=list.filter(t=>t.status==="done").length,bl=list.filter(t=>t.status==="blocked").length,p=list.length?Math.round(d/list.length*100):0;
+    return `<button class="bk" aria-pressed="${bucket===id}" data-b="${id}"><b>${esc(name)}</b><span class="bar"><i style="width:${p}%"></i></span><small>${d} of ${list.length} done${bl?` · ${bl} blocked`:""}</small></button>`};
+  $("#buckets").innerHTML=cell("all","All buckets",tasks)+BUCKETS.map(b=>cell(b.id,b.name,tasks.filter(t=>bucketOf(t.area)===b.id))).join("");
+  const base=tasks.filter(inBucket);const al=bucket==="all"?AREAS:BUCKETS.find(b=>b.id===bucket).areas;
+  $("#areaChips").innerHTML=["All",...al].map(a=>`<button class="chip" aria-pressed="${a===area}" data-a="${esc(a)}">${esc(a)} · ${a==="All"?base.length:base.filter(t=>t.area===a).length}</button>`).join("");
+  const c={todo:0,doing:0,blocked:0,done:0};base.forEach(t=>c[t.status in c?t.status:"todo"]++);
+  $("#tkSum").textContent=`${c.done} of ${base.length} done · ${c.blocked} blocked`;
+  const q=$("#tq").value.trim().toLowerCase();const vis=base.filter(t=>(area==="All"||t.area===area)&&(!q||[t.title,t.notes,t.blocker,t.waiting].join(" ").toLowerCase().includes(q)));
+  $("#board").innerHTML=Object.entries(ST).map(([k,[n,col]])=>{let l=sortT(vis.filter(t=>(t.status||"todo")===k));if(k==="done")l=l.sort((a,b)=>String(b.doneAt||"").localeCompare(String(a.doneAt||"")));
+    return `<div class="lane"><h3><span style="color:${col}">${n}</span><small>${l.length}</small></h3><div class="dz" data-lane="${k}">${l.slice(0,k==="done"?12:99).map(t=>taskCard(t,true)).join("")||'<div class="empty">Nothing here.</div>'}</div></div>`}).join("")}
+$("#buckets").addEventListener("click",e=>{const b=e.target.closest(".bk");if(b){bucket=b.dataset.b;area="All";renderTasks()}});
+$("#areaChips").addEventListener("click",e=>{const c=e.target.closest(".chip");if(c){area=c.dataset.a;renderTasks()}});
+$("#tq").addEventListener("input",renderTasks);
+const tDlg=$("#tDlg"),tForm=$("#tForm");
+function openTask(t){if(t===undefined)return;editingTask=t?t.id:null;$("#tHead").textContent=t?"Edit task":"New task";$("#tDel").hidden=!t;
+  const v=t||{status:"todo",priority:"med",area:area!=="All"?area:(bucket==="all"?"Content":BUCKETS.find(b=>b.id===bucket).areas[0])};
+  for(const k of ["title","area","status","priority","waiting","blocker","robertAsk","due","notes"])tForm.elements[k].value=v[k]||"";tDlg.showModal()}
+$("#addTask").addEventListener("click",()=>openTask(null));
+tForm.addEventListener("submit",async e=>{e.preventDefault();if(!guard())return;const f=Object.fromEntries(new FormData(tForm));const prev=editingTask?tasks.find(x=>x.id===editingTask):null;
+  const data={title:f.title.trim(),area:f.area,status:f.status,priority:f.priority,waiting:f.waiting,blocker:f.blocker.trim(),robertAsk:(f.robertAsk||"").trim(),due:f.due,notes:f.notes.trim(),createdAt:prev?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString(),doneAt:f.status==="done"?(prev?.status==="done"&&prev.doneAt?prev.doneAt:today()):""};
+  try{await (editingTask?db.doc("tasks/"+editingTask):db.collection("tasks").doc()).set(data);tDlg.close()}catch(err){banner("Couldn't save the task.")}});
+$("#tDel").addEventListener("click",async()=>{const b=$("#tDel");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Tap again to delete";return}if(!guard())return;try{await db.doc("tasks/"+editingTask).delete();tDlg.close()}catch(err){}});
+tDlg.addEventListener("close",()=>{$("#tDel").dataset.sure="";$("#tDel").textContent="Delete"});
+
+/* ---------- docs ---------- */
+function renderDocs(){const q=$("#dq").value.trim().toLowerCase();const l=docs.filter(d=>!q||[d.title,d.note,d.area,d.kind].join(" ").toLowerCase().includes(q)).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
+  $("#docs").innerHTML=l.map(d=>{const u=safeUrl(d.url||"");const ttl=d.assetId?`<button class="linkbtn" data-preview="${esc(d.id)}" style="font:inherit">${esc(d.title)}</button>`:(u?`<a href="${esc(u)}" target="_blank" rel="noopener" style="color:var(--ink)">${esc(d.title)}</a>`:esc(d.title));return `<div class="panel">${d.assetId&&/\.(gif|png|jpe?g|webp)$/i.test(d.title+" "+(d.kind==="Design"?".png":""))?`<button class="linkbtn" data-preview="${esc(d.id)}" style="display:block;width:100%;margin-bottom:10px"><img data-asset="${esc(d.assetId)}" alt="" style="width:100%;height:140px;object-fit:cover;border-radius:10px;background:var(--panel2)" loading="lazy" data-thumb></button>`:""}<h2 style="font-size:16px">${ttl}</h2>${d.note?`<p class="small mute" style="margin:0 0 8px">${esc(d.note)}</p>`:""}<div class="row" style="gap:6px"><span class="tag blue fit">${esc(d.area||"Admin")}</span><span class="tag fit">${esc(d.kind||"Doc")}</span><button class="linkbtn small mute fit" data-deldoc="${esc(d.id)}" style="margin-left:auto">Remove</button></div></div>`}).join("")||`<div class="empty">No documents yet. Add a link or upload a file.</div>`;
+  for(const im of document.querySelectorAll("#docs img[data-thumb]")){im.addEventListener("error",()=>im.parentNode.remove(),{once:true});thumbUrl(im.dataset.asset).then(u=>{if(u)im.src=u;else im.parentNode.remove()})}}
+const thumbCache={};
+async function thumbUrl(id){if(thumbCache[id])return thumbCache[id];if(!sb)return"";try{const {data,error}=await sb.storage.from("files").createSignedUrl(id,3600);if(error)return"";thumbCache[id]=data.signedUrl;return data.signedUrl}catch(e){return""}}
+async function fileBlob(id){const {data,error}=await sb.storage.from("files").download(id);if(error)throw error;return data}
+$("#dq").addEventListener("input",renderDocs);
+let pvDoc=null;
+$("#docs").addEventListener("click",e=>{const b=e.target.closest("[data-preview]");if(!b)return;const d=docs.find(x=>x.id===b.dataset.preview);if(!d||!d.assetId)return;pvDoc=d;
+$("#pvTitle").textContent=d.title;$("#pvMsg").textContent="";
+  $("#pvBody").innerHTML=`<p class="mute">Loading…</p>`;$("#pvDlg").showModal();
+  fileBlob(d.assetId).then(blob=>{pvDoc.blob=blob;const url=URL.createObjectURL(blob);
+    if(blob.type.startsWith("image/"))$("#pvBody").innerHTML=`<img src="${esc(url)}" alt="${esc(d.title)}" style="max-width:100%;max-height:70vh;display:block;margin:0 auto;border-radius:10px">`;
+    else if(blob.type==="application/pdf")$("#pvBody").innerHTML=`<iframe src="${esc(url)}" title="${esc(d.title)}" style="width:100%;height:70vh;border:0;border-radius:10px;background:#fff"></iframe><p class="small mute">If the PDF doesn't show here, use Download.</p>`;
+    else $("#pvBody").innerHTML=`<p class="mute">No preview for this file type. Use Download.</p>`})
+  .catch(()=>{$("#pvBody").innerHTML=`<p class="mute">Couldn't load the file.</p>`})});
+$("#pvDl").addEventListener("click",async()=>{if(!pvDoc)return;$("#pvMsg").textContent="Preparing…";
+  try{const blob=pvDoc.blob||await fileBlob(pvDoc.assetId);if(!dl)throw new Error("no downloads");
+    const ext=(blob.type.split("/")[1]||"").replace("jpeg","jpg").replace("svg+xml","svg");let name=pvDoc.title.replace(/[\\/:*?"<>|]+/g," ").trim();if(ext&&!new RegExp("\\."+ext+"$","i").test(name))name+="."+ext;
+    await dl.save({filename:name,data:blob});$("#pvMsg").textContent="Saved."}catch(err){$("#pvMsg").textContent="Couldn't download the file."}});
+$("#addDoc").addEventListener("click",()=>{$("#dForm").reset();$("#dDlg").showModal()});
+$("#dForm").addEventListener("submit",async e=>{e.preventDefault();if(!guard())return;const f=Object.fromEntries(new FormData($("#dForm")));if(!f.url.startsWith("https://")){banner("Links need to start with https://");return}
+  try{await db.collection("docs").doc().set({title:f.title.trim(),url:f.url.trim(),area:f.area,kind:f.kind,note:f.note.trim(),createdAt:new Date().toISOString()});$("#dDlg").close()}catch(err){banner("Couldn't save the link.")}});
+$("#docs").addEventListener("click",async e=>{const b=e.target.closest("[data-deldoc]");if(!b)return;if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Tap again";return}if(guard())try{await db.doc("docs/"+b.dataset.deldoc).delete()}catch(err){}});
+$("#upBtn").addEventListener("click",()=>$("#file").click());
+$("#file").addEventListener("change",async()=>{const f=$("#file").files[0];if(!f||!assets||!guard())return;banner("Uploading "+f.name+"…");
+  try{const r=await assets.upload(f);await db.collection("docs").doc().set({title:f.name,assetId:r.id,area:"Admin",kind:"File",note:"",createdAt:new Date().toISOString()});banner("")}catch(err){banner("Upload failed: "+(err&&err.message||""))}$("#file").value=""});
+
+/* ---------- more ---------- */
+function renderMore(){for(const b of document.querySelectorAll("#moreTabs button"))b.setAttribute("aria-pressed",b.dataset.sub===moreSub);
+  for(const s of ["blockers","log","settings","data"])$("#m-"+s).hidden=s!==moreSub;
+  if(moreSub==="blockers"){const bl=tasks.filter(t=>t.status==="blocked");const g={};bl.forEach(t=>{const k=t.waiting||"Not assigned";(g[k]=g[k]||[]).push(t)});
+    $("#m-blockers").innerHTML=bl.length?["Robert","Point of contact","Vendor","Me","Other","Not assigned"].filter(k=>g[k]).map(k=>`<h2 style="font-size:20px;margin:16px 0 8px">${esc(k)} <span class="mute small">${g[k].length}</span></h2><div class="docs">${sortT(g[k]).map(taskCard).join("")}</div>`).join(""):`<p class="empty">Nothing is blocked.</p>`}
+  if(moreSub==="log"){const d=tasks.filter(t=>t.status==="done").sort((a,b)=>String(b.doneAt||"").localeCompare(String(a.doneAt||"")));
+    $("#logList").innerHTML=d.map(t=>`<li><span class="tag fit">${esc(fmt(t.doneAt)||"–")}</span><span class="grow"><b>${esc(t.title)}</b> <span class="small mute">${esc(t.area)}</span></span></li>`).join("")||`<li class="empty">Nothing finished yet.</li>`}
+  if(moreSub==="settings"&&!$("#m-settings").dataset.dirty){
+    $("#rhythm").innerHTML=[1,2,3,4,5,6,0].map(d=>`<label>${DAYS[d]}<input data-rh="${d}" value="${esc((settings.rhythm||{})[String(d)]||"")}"></label>`).join("");
+    $("#blkEdit").innerHTML=(settings.blocks||[]).map((b,i)=>`<div class="row" data-bi="${i}"><input type="time" value="${esc(b.s)}" data-bf="s" aria-label="Start" class="fit" style="width:120px"><input type="time" value="${esc(b.e)}" data-bf="e" aria-label="End" class="fit" style="width:120px"><input value="${esc(b.l)}" data-bf="l" aria-label="Label"><button type="button" class="btn ghost sm fit" data-rmb="${i}">✕</button></div>`).join("")}}
+$("#moreTabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b){moreSub=b.dataset.sub;renderMore()}});
+$("#m-settings").addEventListener("input",()=>{$("#m-settings").dataset.dirty="1"});
+function readSettings(){const rh={};document.querySelectorAll("[data-rh]").forEach(i=>rh[i.dataset.rh]=i.value.trim());
+  const bl=[...document.querySelectorAll("[data-bi]")].map(r=>({s:r.querySelector('[data-bf=s]').value,e:r.querySelector('[data-bf=e]').value,l:r.querySelector('[data-bf=l]').value.trim()})).filter(b=>b.s&&b.e).sort((a,b)=>a.s.localeCompare(b.s));return {rhythm:rh,blocks:bl}}
+$("#addBlk").addEventListener("click",()=>{settings={...settings,...readSettings()};settings.blocks.push({s:"16:30",e:"17:00",l:"New block"});$("#m-settings").dataset.dirty="";renderMore();$("#m-settings").dataset.dirty="1"});
+$("#blkEdit").addEventListener("click",e=>{const b=e.target.closest("[data-rmb]");if(!b)return;const s=readSettings();s.blocks=[...document.querySelectorAll("[data-bi]")].filter(r=>r.dataset.bi!==b.dataset.rmb).map(r=>({s:r.querySelector('[data-bf=s]').value,e:r.querySelector('[data-bf=e]').value,l:r.querySelector('[data-bf=l]').value}));settings={...settings,...s};$("#m-settings").dataset.dirty="";renderMore();$("#m-settings").dataset.dirty="1"});
+$("#saveSet").addEventListener("click",async()=>{if(!guard())return;const s=readSettings();try{await db.doc("settings/main").set(s);$("#m-settings").dataset.dirty="";$("#saveSet").textContent="Saved";setTimeout(()=>$("#saveSet").textContent="Save rhythm",1500)}catch(err){banner("Couldn't save the rhythm.")}});
+$("#clearSample").addEventListener("click",async()=>{const b=$("#clearSample");const l=orgs.filter(o=>o.sample);if(!l.length){b.textContent="No sample rows left";return}if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent=`Tap again to remove ${l.length}`;return}if(!guard())return;
+  try{await pool(l,o=>db.doc("orgs/"+o.id).delete());b.textContent="Sample rows removed"}catch(err){banner("Couldn't remove all sample rows.")}});
+
+/* ---------- robert ---------- */
+function askFor(t){if(t.robertAsk)return t.robertAsk;const b=String(t.blocker||"").trim();
+  let m=b.match(/^(?:i\s+)?need(?:s|ed)?\s+(?:to\s+)?(.+)$/i);if(m){const x=m[1];return /access|login|password|number|file|asset|logo|font|info|detail|list|data|email|code|guideline/i.test(x)?"Give Manya "+x:"Please "+x}
+  m=b.match(/^(.+?)\s+approval$/i);if(m)return "Approve the "+m[1].toLowerCase();
+  if(b&&!/^asked/i.test(b))return b.charAt(0).toUpperCase()+b.slice(1);return t.title}
+const sinceDays=t=>{const d=String(t.createdAt||"").slice(0,10);if(!d)return"";const n=Math.round((new Date(today()+"T12:00:00Z")-new Date(d+"T12:00:00Z"))/864e5);return n<=0?"asked today":n===1?"waiting 1 day":`waiting ${n} days`};
+function groupAsks(l){const m=new Map();for(const t of l){const k=askFor(t),key=k.toLowerCase().replace(/[^a-z0-9]/g,"");if(!m.has(key))m.set(key,{ask:k,items:[]});m.get(key).items.push(t)}return [...m.values()]}
+function robertItems(){const open=tasks.filter(t=>t.status!=="done");return {you:groupAsks(sortT(open.filter(t=>t.waiting==="Robert"))),poc:groupAsks(sortT(open.filter(t=>t.waiting==="Point of contact")))}}
+function renderRobert(){const {you,poc}=robertItems();const n=you.length+poc.length;
+  $("#rCount").textContent=n;$("#rSub").textContent=n?`${you.length} for you, ${poc.length} for your point of contact. Updated live from Manya's tracker.`:"Nothing waiting on you right now.";
+  const card=g=>{const first=g.items.reduce((a,b)=>String(a.createdAt||"9")<String(b.createdAt||"9")?a:b);const urgent=g.items.some(t=>t.priority==="high");
+    return `<div class="ask">${g.items.length===1?tickBtn(g.items[0]):`<button class="tick" data-tickgroup="${esc(g.items.map(t=>t.id).join(","))}" aria-pressed="false" aria-label="Mark done: ${esc(g.ask)}"><i>✓</i></button>`}<div style="flex:1"><div class="q">${esc(g.ask)}</div><div class="why">So Manya can: ${g.items.map(t=>esc(t.title)).join("; ")}${sinceDays(first)?" · "+esc(sinceDays(first)):""}</div></div>${urgent?'<span class="tag pink" style="flex:none;margin-left:8px">Urgent</span>':""}</div>`};
+  $("#rList").innerHTML=(you.length?`<h2 style="font-size:20px;margin:4px 0 10px">Decisions and approvals from you</h2>${you.map(card).join("")}`:"")
+    +(poc.length?`<h2 style="font-size:20px;margin:20px 0 10px">For your point of contact </h2>${poc.map(card).join("")}`:"")
+    ||'<p class="empty">All clear. Nothing waiting on Robert.</p>'}
+$("#rCopy").addEventListener("click",async()=>{const {you,poc}=robertItems();
+  const txt=["Hi Robert, here's what I need from you:",...you.map((g,i)=>`${i+1}. ${g.ask}`),...(poc.length?["","For the point of contact:",...poc.map((g,i)=>`${i+1}. ${g.ask}`)]:[]),"","Thanks, Manya"].join("\n");
+  try{await navigator.clipboard.writeText(txt);$("#rCopy").textContent="Copied"}catch(e){$("#expTxt").value=txt;$("#expDlg").showModal()}setTimeout(()=>$("#rCopy").textContent="Copy as a message",1500)});
+
+/* ---------- render + data ---------- */
+let drag=null,needRender=false;
+$("#board").addEventListener("pointerdown",e=>{const g=e.target.closest("[data-grip]");if(!g||readOnly)return;e.preventDefault();
+  const card=g.closest(".tcard"),r=card.getBoundingClientRect();const ph=document.createElement("div");ph.className="ph";ph.style.height=r.height+"px";card.after(ph);
+  drag={id:g.dataset.grip,card,ph,dx:e.clientX-r.left,dy:e.clientY-r.top};card.classList.add("dragging");card.style.width=r.width+"px";moveDrag(e.clientX,e.clientY);
+  try{g.setPointerCapture(e.pointerId)}catch(err){}});
+function moveDrag(x,y){const {card,ph}=drag;card.style.left=(x-drag.dx)+"px";card.style.top=(y-drag.dy)+"px";
+  const under=document.elementFromPoint(x,y);const dz=under&&under.closest(".dz");if(!dz)return;dz.querySelector(".empty")?.remove();
+  const sib=[...dz.querySelectorAll(".tcard:not(.dragging)")].find(c=>{const b=c.getBoundingClientRect();return y<b.top+b.height/2});
+  if(sib)dz.insertBefore(ph,sib);else dz.appendChild(ph);
+  if(y<60)window.scrollBy(0,-12);else if(y>innerHeight-60)window.scrollBy(0,12)}
+document.addEventListener("pointermove",e=>{if(drag){e.preventDefault();moveDrag(e.clientX,e.clientY)}},{passive:false});
+document.addEventListener("pointerup",endDrag);document.addEventListener("pointercancel",endDrag);
+async function endDrag(){if(!drag)return;const {id,card,ph}=drag;const dz=ph.parentElement;const lane=dz&&dz.dataset.lane;
+  const ids=dz?[...dz.children].map(c=>c===ph?id:(c===card?null:c.dataset.tid)).filter(Boolean):[];
+  card.classList.remove("dragging");card.style.cssText="";ph.remove();drag=null;
+  if(!lane){render();return}
+  const jobs=[];const t0=today();
+  ids.forEach((tid,i)=>{const t=tasks.find(x=>x.id===tid);if(!t)return;const patch={};if(lane!=="done"&&t.order!==i*10)patch.order=i*10;
+    if(tid===id&&t.status!==lane){patch.status=lane;if(lane==="done"){patch.doneAt=t0;patch.prevStatus=t.status}else if(t.status==="done")patch.doneAt=""}
+    if(Object.keys(patch).length){Object.assign(t,patch);jobs.push([tid,patch])}});
+  needRender=false;render();
+  if(!jobs.length||!guard())return;
+  try{await pool(jobs,([tid,patch])=>db.doc("tasks/"+tid).update({...patch,updatedAt:new Date().toISOString()}))}catch(err){banner("Couldn't save the new order.")}}
+function render(){if(drag){needRender=true;return}$("#sideNav").innerHTML=navHtml();$("#bNav").innerHTML=navHtml();
+  if(view==="today")renderToday();if(view==="pipeline")renderPipeline();if(view==="tasks")renderTasks();if(view==="docs")renderDocs();if(view==="more")renderMore();if(view==="robert")renderRobert();restoreFocus()}
+go(authHash?"today":(location.hash.slice(1)||"today"));
+setInterval(()=>{if(view==="today")renderToday()},60000);
+
+/* ---------- supabase ---------- */
+function makeDB(sb){const cache={},subs={},loaded={};
+  const snap=col=>{const d=[...(cache[col]||new Map()).entries()].map(([id,data])=>({id,exists:true,data:()=>data}));return {docs:d,size:d.length,empty:!d.length,metadata:{fromCache:false,hasPendingWrites:false}}};
+  const emit=col=>{if(!cache[col])return;const s=snap(col);(subs[col]||[]).forEach(cb=>{try{cb(s)}catch(e){console.error(e)}})};
+  async function load(col){const {data,error}=await sb.from("items").select("id,data").eq("collection",col).limit(10000);if(error)throw error;cache[col]=new Map(data.map(r=>[r.id,r.data]));emit(col)}
+  sb.channel("items-live").on("postgres_changes",{event:"*",schema:"public",table:"items"},p=>{const row=p.eventType==="DELETE"?p.old:p.new;if(!row||!row.collection||!cache[row.collection])return;
+    if(p.eventType==="DELETE")cache[row.collection].delete(row.id);else cache[row.collection].set(row.id,row.data);emit(row.collection)}).subscribe();
+  const listen=(col,cb,err)=>{(subs[col]=subs[col]||[]).push(cb);if(cache[col])cb(snap(col));else if(!loaded[col]){loaded[col]=1;load(col).catch(e=>{loaded[col]=0;err&&err({code:"unavailable",message:e.message})})}return()=>{subs[col]=(subs[col]||[]).filter(f=>f!==cb)}};
+  const fail=e=>{throw {code:e.code==="42501"?"invalid_argument":"unavailable",message:e.message}};
+  const put=(col,id,data)=>{(cache[col]=cache[col]||new Map()).set(id,data);emit(col)};
+  const docRef=(col,id)=>({id,path:col+"/"+id,
+    async set(data){const {error}=await sb.from("items").upsert({collection:col,id,data,updated_at:new Date().toISOString()});if(error)fail(error);put(col,id,data)},
+    async update(patch){let base=cache[col]&&cache[col].get(id);if(!base){const {data,error}=await sb.from("items").select("data").eq("collection",col).eq("id",id).maybeSingle();if(error)fail(error);if(!data)throw {code:"invalid_argument",message:"Not found"};base=data.data}
+      const next={...base,...patch};const {error}=await sb.from("items").update({data:next,updated_at:new Date().toISOString()}).eq("collection",col).eq("id",id);if(error)fail(error);put(col,id,next)},
+    async delete(){const {error}=await sb.from("items").delete().eq("collection",col).eq("id",id);if(error)fail(error);if(cache[col]){cache[col].delete(id);emit(col)}},
+    onSnapshot(next,err){return listen(col,s=>{const d=s.docs.find(x=>x.id===id);next({id,exists:!!d,data:()=>d?d.data():undefined,metadata:s.metadata})},err)}});
+  return {doc:path=>{const [c,id]=path.split("/");return docRef(c,id)},collection:col=>({path:col,doc:id=>docRef(col,id||(Date.now().toString(36)+Math.random().toString(36).slice(2,8))),onSnapshot:(next,err)=>listen(col,next,err)})}}
+function showLogin(msg){$("#login").hidden=false;$("#loginMsg").textContent=msg||""}
+$("#loginForm").addEventListener("submit",async e=>{e.preventDefault();const email=$("#loginEmail").value.trim();if(!email||!sb)return;$("#loginMsg").textContent="Sending…";
+  const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});
+  $("#loginMsg").textContent=error?"Couldn't send the link: "+error.message:"Check your inbox and tap the link. You can close this tab."});
+$("#signOut").addEventListener("click",async()=>{if(sb)await sb.auth.signOut();location.hash="";location.reload()});
+let started=false;
+async function start(session){if(started)return;
+  const email=String(session.user.email||"").toLowerCase();
+  const {data:m,error}=await sb.from("members").select("role").eq("email",email).maybeSingle();
+  if(error||!m){showLogin(error?"Couldn't check access: "+error.message:`${email} doesn't have access yet. Ask Manya to add you.`);await sb.auth.signOut();return}
+  started=true;role=m.role;readOnly=role==="viewer";$("#login").hidden=true;$("#whoami").textContent=`Signed in as ${email} (${role})`;
+  if(readOnly){$("#addTask").hidden=true;$("#addDoc").hidden=true;$("#newOrg").hidden=true;$("#impBtn").hidden=true;$("#quick").hidden=true}
+  db=makeDB(sb);
+  assets={upload:async f=>{const path=Date.now()+"-"+f.name.replace(/[^\w.\-]+/g,"_");const {error}=await sb.storage.from("files").upload(path,f,{contentType:f.type||undefined});if(error)throw error;return {id:path}}};
+  if(!readOnly)$("#upBtn").hidden=false;
+  dl={save:async({filename,data})=>{const blob=data instanceof Blob?data:new Blob([data],{type:"text/csv"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000)}};
+  const sub=(path,fn)=>db.collection(path).onSnapshot(s=>{fn(s);render()},e=>{banner("Some data couldn't load ("+(e&&e.message||"error")+").")});
+  sub("tasks",s=>tasks=s.docs.map(d=>({id:d.id,...d.data()})));
+  sub("docs",s=>docs=s.docs.map(d=>({id:d.id,...d.data()})));
+  sub("orgs",s=>{orgs=s.docs.map(d=>({id:d.id,...d.data()}));for(const id of [...sel])if(!orgs.some(o=>o.id===id))sel.delete(id)});
+  sub("inbox",s=>inbox=s.docs.map(d=>({id:d.id,...d.data()})));
+  sub("checkins",s=>{checkins={};s.docs.forEach(d=>checkins[d.id]=d.data())});
+  db.doc("settings/main").onSnapshot(s=>{if(s.exists)settings={...DEF_SET,...s.data()};render()},()=>{});
+  if(authHash){authHash=false;try{history.replaceState(null,"",location.pathname+"#today")}catch(e){}}}
+(async()=>{
+  if(!window.supabase||!window.HA_CONFIG||!HA_CONFIG.supabaseUrl||/YOUR_/.test(HA_CONFIG.supabaseUrl)){banner("The tracker isn't connected to its database yet (config.js).");return}
+  sb=supabase.createClient(HA_CONFIG.supabaseUrl,HA_CONFIG.supabaseAnonKey);
+  sb.auth.onAuthStateChange((ev,session)=>{if(session&&!started)setTimeout(()=>start(session),0)});
+  const {data:{session}}=await sb.auth.getSession();
+  if(session)start(session);else showLogin()})();
+}
+</script>
+</body>
+</html>
