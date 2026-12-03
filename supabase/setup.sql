@@ -55,6 +55,6 @@ create policy "editors upload files" on storage.objects for insert to authentica
 create policy "editors delete files" on storage.objects for delete to authenticated
   using (bucket_id = 'files' and public.my_role() in ('owner','editor'));
 
--- 5. You. Add Robert later with:  insert into public.members values ('his@email.com', 'viewer');
+-- 5. You. Robert's role is set up in robert-role.sql.
 insert into public.members (email, role) values ('manyadsouza@gmail.com', 'owner')
 on conflict (email) do update set role = excluded.role;

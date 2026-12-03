@@ -364,7 +364,8 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 function banner(t){const b=$("#banner");b.textContent=t||"";b.hidden=!t}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function pool(items,fn,n=4,onTick){let i=0,done=0;const run=async()=>{while(i<items.length){const it=items[i++];try{await fn(it)}catch(e){if(e&&e.code==="resource_exhausted"){await sleep(2000);await fn(it)}else throw e}done++;onTick&&onTick(done)}};await Promise.all(Array.from({length:n},run))}
-function guard(){if(!db||readOnly){banner(db?"You have view-only access.":"Still connecting. Try again in a moment.");return false}return true}
+let robertEdit=false;
+function guard(onRobert){if(db&&onRobert&&robertEdit)return true;if(!db||readOnly){banner(db?"You have view-only access.":"Still connecting. Try again in a moment.");return false}return true}
 
 /* ---------- nav ---------- */
 function navHtml(){return NAV.map(([id,n,p])=>{const badge=id==="pipeline"?overdueCount():0;return `<button class="nav" data-go="${id}" ${view===id?'aria-current="page"':""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>${n}${badge?`<span class="badge">${badge}</span>`:""}</button>`}).join("")}
@@ -588,16 +589,20 @@ function taskCard(t,grip){const id=esc(t.id),done=t.status==="done",open=Object.
     :`<div class="tact"><button class="linkbtn" data-note="${id}">+ Add note</button><button class="linkbtn del ${pendingDel.has(t.id)?"sure":""}" data-deltask="${id}">${pendingDel.has(t.id)?"Tap again to delete":"Delete"}</button></div>`}</div>`}
 function tickBtn(t){const done=t.status==="done";return `<button class="tick" data-tick="${esc(t.id)}" aria-pressed="${done}" aria-label="${done?"Mark not done":"Mark done"}: ${esc(t.title)}"><i>✓</i></button>`}
 const openNotes={};let focusNote=null;const pendingDel=new Set();
-async function setDone(t,done,note){if(!guard())return;const patch={updatedAt:new Date().toISOString()};
+async function setDone(t,done,note,onRobert){if(!guard(onRobert))return;const patch={updatedAt:new Date().toISOString()};
   if(done){patch.status="done";patch.doneAt=today();patch.prevStatus=t.status==="done"?(t.prevStatus||"todo"):t.status}else{patch.status=t.prevStatus&&t.prevStatus!=="done"?t.prevStatus:"todo";patch.doneAt=""}
   if(note)patch.notes=addNote(t.notes,note);
   try{await db.doc("tasks/"+t.id).update(patch)}catch(err){banner("Couldn't update the task.")}}
 const addNote=(old,n)=>{const line=fmt(today())+": "+n.trim();return (String(old||"").trim()?String(old).trim()+"\n":"")+line};
 document.addEventListener("click",async e=>{
-  const tk=e.target.closest("[data-tick]");if(tk){const t=tasks.find(x=>x.id===tk.dataset.tick);if(t){tk.setAttribute("aria-pressed",t.status!=="done");await setDone(t,t.status!=="done")}return}
+  const tk=e.target.closest("[data-tick]");if(tk){const t=tasks.find(x=>x.id===tk.dataset.tick);if(t){const onR=!!tk.closest("#rList");if(readOnly&&!(onR&&robertEdit)){guard();return}tk.setAttribute("aria-pressed",t.status!=="done");await setDone(t,t.status!=="done",null,onR)}return}
   const dt=e.target.closest("[data-deltask]");if(dt){const id=dt.dataset.deltask;if(!pendingDel.has(id)){pendingDel.add(id);dt.textContent="Tap again to delete";dt.classList.add("sure");setTimeout(()=>{if(pendingDel.delete(id))render()},4000);return}
     pendingDel.delete(id);if(!guard())return;try{await db.doc("tasks/"+id).delete();delete openNotes[id]}catch(err){banner("Couldn't delete the task.")}return}
-  const tg=e.target.closest("[data-tickgroup]");if(tg){tg.setAttribute("aria-pressed","true");for(const id of tg.dataset.tickgroup.split(",")){const t=tasks.find(x=>x.id===id);if(t&&t.status!=="done")await setDone(t,true)}return}
+  const tg=e.target.closest("[data-tickgroup]");if(tg){if(!guard(true))return;tg.setAttribute("aria-pressed","true");for(const id of tg.dataset.tickgroup.split(",")){const t=tasks.find(x=>x.id===id);if(t&&t.status!=="done")await setDone(t,true,null,true)}return}
+  const rn=e.target.closest("[data-rnote]");if(rn){if(!guard(true))return;rOpen=rn.dataset.rnote;render();const ta=document.querySelector(`[data-rnt="${CSS.escape(rOpen)}"]`);if(ta)ta.focus();return}
+  const rc=e.target.closest("[data-rcancel]");if(rc){rOpen=null;render();return}
+  const rs=e.target.closest("[data-rsave]");if(rs){if(!guard(true))return;const key=rs.dataset.rsave;const ta=document.querySelector(`[data-rnt="${CSS.escape(key)}"]`);const txt=(ta&&ta.value||"").trim();if(!txt){rOpen=null;render();return}
+    rs.disabled=true;const who=role==="robert"?"Robert":"Manya";try{for(const id of key.split(",")){const t=tasks.find(x=>x.id===id);if(t)await db.doc("tasks/"+id).update({notes:addNote(t.notes,who+": "+txt),updatedAt:new Date().toISOString()})}rOpen=null;render()}catch(err){rs.disabled=false;banner("Couldn't save the reply.")}return}
   const nb=e.target.closest("[data-note]");if(nb){openNotes[nb.dataset.note]="";focusNote=nb.dataset.note;render();return}
   const cn=e.target.closest("[data-cancelnote]");if(cn){delete openNotes[cn.dataset.cancelnote];focusNote=null;render();return}
   const sv=e.target.closest("[data-savenote],[data-savedone]");if(sv){const id=sv.dataset.savenote||sv.dataset.savedone,t=tasks.find(x=>x.id===id),txt=(openNotes[id]||"").trim();if(!t)return;
@@ -689,10 +694,15 @@ function askFor(t){if(t.robertAsk)return t.robertAsk;const b=String(t.blocker||"
 const sinceDays=t=>{const d=String(t.createdAt||"").slice(0,10);if(!d)return"";const n=Math.round((new Date(today()+"T12:00:00Z")-new Date(d+"T12:00:00Z"))/864e5);return n<=0?"asked today":n===1?"waiting 1 day":`waiting ${n} days`};
 function groupAsks(l){const m=new Map();for(const t of l){const k=askFor(t),key=k.toLowerCase().replace(/[^a-z0-9]/g,"");if(!m.has(key))m.set(key,{ask:k,items:[]});m.get(key).items.push(t)}return [...m.values()]}
 function robertItems(){const open=tasks.filter(t=>t.status!=="done");return {you:groupAsks(sortT(open.filter(t=>t.waiting==="Robert"))),poc:groupAsks(sortT(open.filter(t=>t.waiting==="Point of contact")))}}
+let rOpen=null;
+const lastLine=t=>String(t.notes||"").trim().split("\n").pop()||"";
 function renderRobert(){const {you,poc}=robertItems();const n=you.length+poc.length;
   $("#rCount").textContent=n;$("#rSub").textContent=n?`${you.length} for you, ${poc.length} for your point of contact. Updated live from Manya's tracker.`:"Nothing waiting on you right now.";
   const card=g=>{const first=g.items.reduce((a,b)=>String(a.createdAt||"9")<String(b.createdAt||"9")?a:b);const urgent=g.items.some(t=>t.priority==="high");
-    return `<div class="ask">${g.items.length===1?tickBtn(g.items[0]):`<button class="tick" data-tickgroup="${esc(g.items.map(t=>t.id).join(","))}" aria-pressed="false" aria-label="Mark done: ${esc(g.ask)}"><i>✓</i></button>`}<div style="flex:1"><div class="q">${esc(g.ask)}</div><div class="why">So Manya can: ${g.items.map(t=>esc(t.title)).join("; ")}${sinceDays(first)?" · "+esc(sinceDays(first)):""}</div></div>${urgent?'<span class="tag pink" style="flex:none;margin-left:8px">Urgent</span>':""}</div>`};
+    return `<div class="ask">${g.items.length===1?tickBtn(g.items[0]):`<button class="tick" data-tickgroup="${esc(g.items.map(t=>t.id).join(","))}" aria-pressed="false" aria-label="Mark done: ${esc(g.ask)}"><i>✓</i></button>`}<div style="flex:1"><div class="q">${esc(g.ask)}</div><div class="why">So Manya can: ${g.items.map(t=>esc(t.title)).join("; ")}${sinceDays(first)?" · "+esc(sinceDays(first)):""}</div>${(()=>{const key=g.items.map(t=>t.id).join(",");const last=g.items.map(lastLine).find(x=>/^\d.*?: (Robert|Manya): /.test(x))||"";
+      const box=rOpen===key?`<div class="nbox" style="margin-top:8px"><textarea data-rnt="${esc(key)}" aria-label="Reply about: ${esc(g.ask)}" placeholder="e.g. Sent you the login on WhatsApp"></textarea><div class="actions"><button class="btn blue sm" data-rsave="${esc(key)}">Send reply</button><button class="linkbtn small mute" data-rcancel="1">Cancel</button></div></div>`
+        :((robertEdit||!readOnly)?`<div class="tact" style="margin-top:6px"><button class="linkbtn" data-rnote="${esc(key)}">Reply</button></div>`:"");
+      return (last?`<div class="lastnote">${esc(last)}</div>`:"")+box})()}</div>${urgent?'<span class="tag pink" style="flex:none;margin-left:8px">Urgent</span>':""}</div>`};
   $("#rList").innerHTML=(you.length?`<h2 style="font-size:20px;margin:4px 0 10px">Decisions and approvals from you</h2>${you.map(card).join("")}`:"")
     +(poc.length?`<h2 style="font-size:20px;margin:20px 0 10px">For your point of contact </h2>${poc.map(card).join("")}`:"")
     ||'<p class="empty">All clear. Nothing waiting on Robert.</p>'}
@@ -756,7 +766,8 @@ async function start(session){if(started)return;
   const email=String(session.user.email||"").toLowerCase();
   const {data:m,error}=await sb.from("members").select("role").eq("email",email).maybeSingle();
   if(error||!m){showLogin(error?"Couldn't check access: "+error.message:`${email} doesn't have access yet. Ask Manya to add you.`);await sb.auth.signOut();return}
-  started=true;role=m.role;readOnly=role==="viewer";$("#login").hidden=true;$("#whoami").textContent=`Signed in as ${email} (${role})`;
+  started=true;role=m.role;readOnly=role==="viewer"||role==="robert";robertEdit=role==="robert"||role==="owner"||role==="editor";$("#login").hidden=true;$("#whoami").textContent=`Signed in as ${email} (${role})`;
+  if(role==="robert")go("robert");
   if(readOnly){$("#addTask").hidden=true;$("#addDoc").hidden=true;$("#newOrg").hidden=true;$("#impBtn").hidden=true;$("#quick").hidden=true}
   db=makeDB(sb);
   assets={upload:async f=>{const path=Date.now()+"-"+f.name.replace(/[^\w.\-]+/g,"_");const {error}=await sb.storage.from("files").upload(path,f,{contentType:f.type||undefined});if(error)throw error;return {id:path}}};
