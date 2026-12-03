@@ -758,7 +758,7 @@ function makeDB(sb){const cache={},subs={},loaded={};
   return {doc:path=>{const [c,id]=path.split("/");return docRef(c,id)},collection:col=>({path:col,doc:id=>docRef(col,id||(Date.now().toString(36)+Math.random().toString(36).slice(2,8))),onSnapshot:(next,err)=>listen(col,next,err)})}}
 function showLogin(msg){$("#login").hidden=false;$("#loginMsg").textContent=msg||""}
 $("#loginForm").addEventListener("submit",async e=>{e.preventDefault();const email=$("#loginEmail").value.trim();if(!email||!sb)return;$("#loginMsg").textContent="Sending…";
-  const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});
+  const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.hostname==="hyperactive.manyadsouza.tech"?"https://hyperactive.manyadsouza.tech/":location.origin+location.pathname}});
   $("#loginMsg").textContent=error?"Couldn't send the link: "+error.message:"Check your inbox and tap the link. You can close this tab."});
 $("#signOut").addEventListener("click",async()=>{if(sb)await sb.auth.signOut();location.hash="";location.reload()});
 let started=false;
@@ -783,10 +783,11 @@ async function start(session){if(started)return;
   if(authHash){authHash=false;try{history.replaceState(null,"",location.pathname+"#today")}catch(e){}}}
 (async()=>{
   if(!window.supabase||!window.HA_CONFIG||!HA_CONFIG.supabaseUrl||/YOUR_/.test(HA_CONFIG.supabaseUrl)){banner("The tracker isn't connected to its database yet (config.js).");return}
+  const ap=new URLSearchParams(location.hash.slice(1)+"&"+location.search.slice(1));const authErr=ap.get("error_description");
   sb=supabase.createClient(HA_CONFIG.supabaseUrl,HA_CONFIG.supabaseAnonKey);
   sb.auth.onAuthStateChange((ev,session)=>{if(session&&!started)setTimeout(()=>start(session),0)});
   const {data:{session}}=await sb.auth.getSession();
-  if(session)start(session);else showLogin()})();
+  if(session)start(session);else showLogin(authErr?(/expired|invalid/i.test(authErr)?"That link has expired or was already used. Each new link cancels the old ones, so use the newest email, or send a fresh link.":"Sign-in didn't work: "+authErr):"")})();
 }
 </script>
 </body>
