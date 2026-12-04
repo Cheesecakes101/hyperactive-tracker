@@ -196,7 +196,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
         <div class="grid">
           <div class="panel"><h2>Top 3 tasks <small><button class="linkbtn small" data-go="tasks">All tasks</button></small></h2><ul class="list" id="tTop"></ul></div>
           <div class="panel"><h2>Follow-ups due <small id="tFuN"></small></h2><ul class="list" id="tFu"></ul></div>
-          <div class="panel"><h2>Meetings today</h2><ul class="list" id="tMeet"></ul></div>
+          <div class="panel"><div class="row" style="align-items:center"><h2 style="flex:1;margin:0">Meetings today</h2><button class="btn sm fit" id="addMeet">+ Add meeting</button></div><ul class="list" id="tMeet"></ul></div>
           <div class="panel"><h2>Waiting on Robert</h2><ul class="list" id="tRob"></ul></div>
         </div>
         <div class="grid">
@@ -307,6 +307,15 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
   <label>Notes<textarea name="notes" maxlength="2000"></textarea></label>
   <div class="actions"><button type="button" class="btn ghost left" id="tDel" hidden>Delete</button><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn">Save</button></div>
 </form></dialog>
+<dialog id="mDlg" class="narrow"><form class="dlg" id="mForm">
+  <h2 id="mHead">New meeting</h2>
+  <label>What<input name="title" required maxlength="200" placeholder="e.g. Intro call with the principal"></label>
+  <div class="grid g2"><label>Date<input name="date" type="date" required></label><label>Time<input name="time" type="time" required></label></div>
+  <div class="grid g2"><label>With<input name="with" maxlength="200" placeholder="Name or company" list="mOrgs"></label><label>Where<input name="where" maxlength="200" placeholder="Arena, Zoom, phone…"></label></div>
+  <datalist id="mOrgs"></datalist>
+  <label>Notes<textarea name="notes" maxlength="2000" placeholder="Agenda before, outcome after"></textarea></label>
+  <div class="actions"><button type="button" class="btn ghost left" id="mDel" hidden>Delete</button><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn">Save</button></div>
+</form></dialog>
 <dialog id="dDlg" class="narrow"><form class="dlg" id="dForm">
   <h2>Add a document link</h2>
   <label>Title<input name="title" required maxlength="200"></label>
@@ -343,7 +352,7 @@ const NAV=[["today","Today",'<path d="M4 5h16v15H4zM4 9h16M8 3v4M16 3v4"/>'],["p
 
 /* ---------- state ---------- */
 let db=null,assets=null,dl=null,readOnly=false,sb=null,role="";
-let tasks=[],docs=[],orgs=[],inbox=[],checkins={},settings=DEF_SET;
+let tasks=[],docs=[],orgs=[],inbox=[],meetings=[],checkins={},settings=DEF_SET;
 let view="today",moreSub="blockers",pView="board",bucket="all",area="All",sortK="nextDate",sortDir=1,pLimit=200;
 const sel=new Set();
 let curOrg=null,editingTask=null;
@@ -392,8 +401,11 @@ function renderToday(){
   const fu=openOrgs().filter(o=>o.nextDate&&o.nextDate<=t).sort((a,b)=>a.nextDate.localeCompare(b.nextDate));
   $("#tFuN").textContent=fu.length?fu.length+" due":"";
   $("#tFu").innerHTML=fu.slice(0,8).map(o=>`<li><span class="grow"><button class="linkbtn" data-org="${esc(o.id)}">${esc(o.name)}</button><br><span class="small mute">${esc(o.nextAction||"Follow up")}</span></span>${o.nextDate<t?`<span class="tag red">Overdue ${esc(fmt(o.nextDate))}</span>`:'<span class="tag att">Today</span>'}</li>`).join("")+(fu.length>8?`<li><button class="linkbtn small" data-go="pipeline">See all ${fu.length}</button></li>`:"")||`<li class="empty">No follow-ups due. Nice.</li>`;
-  const meet=orgs.filter(o=>o.status==="Meeting set"&&o.nextDate===t);
-  $("#tMeet").innerHTML=meet.map(o=>`<li><button class="linkbtn" data-org="${esc(o.id)}">${esc(o.name)}</button><span class="small mute">${esc(o.nextAction||"")}</span></li>`).join("")||`<li class="empty">No meetings today. Set an organisation to "Meeting set" with today's date to see it here.</li>`;
+  const hmN=nowHM();const mt=meetings.filter(m=>m.date===t).sort((x,y)=>String(x.time).localeCompare(String(y.time)));
+  const legacy=orgs.filter(o=>o.status==="Meeting set"&&o.nextDate===t&&!mt.some(m=>m.orgId===o.id));
+  $("#tMeet").innerHTML=mt.map(m=>{const cur=mt.filter(x=>x.time&&x.time<=hmN).pop();return `<li${m.time&&cur!==m&&m.time<hmN?' style="opacity:.55"':""}><span class="tag fit" style="min-width:54px;text-align:center">${esc(m.time||"—")}</span><span class="grow"><button class="linkbtn" data-meet="${esc(m.id)}">${esc(m.title)}</button>${cur===m?' <span class="tag pink">Now</span>':""}<br><span class="small mute">${esc([m.with,m.where].filter(Boolean).join(" · "))}</span></span></li>`}).join("")
+    +legacy.map(o=>`<li><span class="tag fit" style="min-width:54px;text-align:center">—</span><span class="grow"><button class="linkbtn" data-org="${esc(o.id)}">${esc(o.name)}</button><br><span class="small mute">${esc(o.nextAction||"")}</span></span></li>`).join("")
+    ||`<li class="empty">No meetings today.</li>`;
   const rob=tasks.filter(x=>x.waiting==="Robert"&&x.status!=="done");
   $("#tRob").innerHTML=rob.map(x=>`<li><span class="grow"><button class="linkbtn" data-task="${esc(x.id)}">${esc(x.title)}</button>${x.blocker?`<br><span class="small mute">${esc(x.blocker)}</span>`:""}</span></li>`).join("")||`<li class="empty">Nothing waiting on Robert.</li>`;
   const hm=nowHM();
@@ -637,6 +649,21 @@ tForm.addEventListener("submit",async e=>{e.preventDefault();if(!guard())return;
 $("#tDel").addEventListener("click",async()=>{const b=$("#tDel");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Tap again to delete";return}if(!guard())return;try{await db.doc("tasks/"+editingTask).delete();tDlg.close()}catch(err){}});
 tDlg.addEventListener("close",()=>{$("#tDel").dataset.sure="";$("#tDel").textContent="Delete"});
 
+/* ---------- meetings ---------- */
+const mDlg=$("#mDlg"),mForm=$("#mForm");let editingMeet=null;
+function openMeet(m){editingMeet=m?m.id:null;$("#mHead").textContent=m?"Edit meeting":"New meeting";$("#mDel").hidden=!m||readOnly;
+  $("#mOrgs").innerHTML=orgs.map(o=>`<option value="${esc(o.name)}">`).join("");
+  const v=m||{date:today(),time:""};for(const k of ["title","date","time","with","where","notes"])mForm.elements[k].value=v[k]||"";
+  mForm.querySelector("button:not([type])").hidden=readOnly;mDlg.showModal()}
+$("#addMeet").addEventListener("click",()=>{if(guard())openMeet(null)});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-meet]");if(b){const m=meetings.find(x=>x.id===b.dataset.meet);if(m)openMeet(m)}});
+mForm.addEventListener("submit",async e=>{e.preventDefault();if(!guard())return;const f=Object.fromEntries(new FormData(mForm));const prev=editingMeet?meetings.find(x=>x.id===editingMeet):null;
+  const org=orgs.find(o=>o.name.toLowerCase()===f.with.trim().toLowerCase());
+  const data={title:f.title.trim(),date:f.date,time:f.time,with:f.with.trim(),where:f.where.trim(),notes:f.notes.trim(),orgId:org?org.id:"",createdAt:prev?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
+  try{await (editingMeet?db.doc("meetings/"+editingMeet):db.collection("meetings").doc()).set(data);mDlg.close()}catch(err){banner("Couldn't save the meeting.")}});
+$("#mDel").addEventListener("click",async()=>{const b=$("#mDel");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Tap again to delete";return}if(!guard())return;try{await db.doc("meetings/"+editingMeet).delete();mDlg.close()}catch(err){}});
+mDlg.addEventListener("close",()=>{$("#mDel").dataset.sure="";$("#mDel").textContent="Delete"});
+
 /* ---------- docs ---------- */
 function renderDocs(){const q=$("#dq").value.trim().toLowerCase();const l=docs.filter(d=>!q||[d.title,d.note,d.area,d.kind].join(" ").toLowerCase().includes(q)).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
   $("#docs").innerHTML=l.map(d=>{const u=safeUrl(d.url||"");const ttl=d.assetId?`<button class="linkbtn" data-preview="${esc(d.id)}" style="font:inherit">${esc(d.title)}</button>`:(u?`<a href="${esc(u)}" target="_blank" rel="noopener" style="color:var(--ink)">${esc(d.title)}</a>`:esc(d.title));return `<div class="panel">${d.assetId&&/\.(gif|png|jpe?g|webp)$/i.test(d.title+" "+(d.kind==="Design"?".png":""))?`<button class="linkbtn" data-preview="${esc(d.id)}" style="display:block;width:100%;margin-bottom:10px"><img data-asset="${esc(d.assetId)}" alt="" style="width:100%;height:140px;object-fit:cover;border-radius:10px;background:var(--panel2)" loading="lazy" data-thumb></button>`:""}<h2 style="font-size:16px">${ttl}</h2>${d.note?`<p class="small mute" style="margin:0 0 8px">${esc(d.note)}</p>`:""}<div class="row" style="gap:6px"><span class="tag blue fit">${esc(d.area||"Admin")}</span><span class="tag fit">${esc(d.kind||"Doc")}</span><button class="linkbtn small mute fit" data-deldoc="${esc(d.id)}" style="margin-left:auto">Remove</button></div></div>`}).join("")||`<div class="empty">No documents yet. Add a link or upload a file.</div>`;
@@ -768,7 +795,7 @@ async function start(session){if(started)return;
   if(error||!m){showLogin(error?"Couldn't check access: "+error.message:`${email} doesn't have access yet. Ask Manya to add you.`);await sb.auth.signOut();return}
   started=true;role=m.role;readOnly=role==="viewer"||role==="robert";robertEdit=role==="robert"||role==="owner"||role==="editor";$("#login").hidden=true;$("#whoami").textContent=`Signed in as ${email} (${role})`;
   if(role==="robert")go("robert");
-  if(readOnly){$("#addTask").hidden=true;$("#addDoc").hidden=true;$("#newOrg").hidden=true;$("#impBtn").hidden=true;$("#quick").hidden=true}
+  if(readOnly){$("#addMeet").hidden=true;$("#addTask").hidden=true;$("#addDoc").hidden=true;$("#newOrg").hidden=true;$("#impBtn").hidden=true;$("#quick").hidden=true}
   db=makeDB(sb);
   assets={upload:async f=>{const path=Date.now()+"-"+f.name.replace(/[^\w.\-]+/g,"_");const {error}=await sb.storage.from("files").upload(path,f,{contentType:f.type||undefined});if(error)throw error;return {id:path}}};
   if(!readOnly)$("#upBtn").hidden=false;
@@ -778,6 +805,7 @@ async function start(session){if(started)return;
   sub("docs",s=>docs=s.docs.map(d=>({id:d.id,...d.data()})));
   sub("orgs",s=>{orgs=s.docs.map(d=>({id:d.id,...d.data()}));for(const id of [...sel])if(!orgs.some(o=>o.id===id))sel.delete(id)});
   sub("inbox",s=>inbox=s.docs.map(d=>({id:d.id,...d.data()})));
+  sub("meetings",s=>meetings=s.docs.map(d=>({id:d.id,...d.data()})));
   sub("checkins",s=>{checkins={};s.docs.forEach(d=>checkins[d.id]=d.data())});
   db.doc("settings/main").onSnapshot(s=>{if(s.exists)settings={...DEF_SET,...s.data()};render()},()=>{});
   if(authHash){authHash=false;try{history.replaceState(null,"",location.pathname+"#today")}catch(e){}}}
